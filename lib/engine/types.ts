@@ -220,6 +220,15 @@ export interface ChaseAction {
   actBy: string;
   ordersAffected: string[];
   reason: string;
+  /** The act-by date was already before today (actBy is then clamped to today). */
+  actLate: boolean;
+  /** Structured parts of the title, for the UI's own wording. */
+  partName: string | null;
+  vendorName: string | null;
+  /** The PO acted on (approve / chase), or null. */
+  poId: string | null;
+  /** The part acted on, or null (approve BOM). */
+  rmCode: string | null;
 }
 
 /** One step of the greedy action plan: its gain is measured with every step above it done. */

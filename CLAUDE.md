@@ -26,19 +26,48 @@ npm run score -- --asOf 2026-11-01 --month 2026-11      # same, plus predicted v
 npm run backtest                                        # every table in docs/03_BACKTEST.md, from scratch (~16 s)
 npm run score -- --source csv ...                       # same, straight from data/ (no database)
 npm test                                                # Vitest (golden real-data tests skip without data/)
+npm run dev                                             # the screens at http://localhost:3000 (pre-warms December at start)
+npm run e2e                                             # Playwright: smoke per screen, totals add up, drill/Back, screenshots
+PW_CHANNEL=chrome npm run e2e                           # same, with the installed Chrome (else: npx playwright install chromium)
 npm run typecheck && npm run lint && npm run build      # before committing
 ```
 
 No Docker on this machine: `.env` uses `DATABASE_URL=pglite://./.pglite`. Reviewers use `docker compose up --build`.
+PGlite allows one process: stop the dev server before `npm run backtest`/`score` from the database, or use `--source csv`.
+
+## UI rules (Phase 4)
+
+- **Plain words only.** Never on screen: P10/P90, Monte Carlo, survival, binding part, quantile. Use the glossary in `lib/ui/copy.ts` (D-035). The smoke test checks it.
+- **One huge number and one sentence per screen.** The sentence is the 10-second takeaway (docs/PHASE_4_REPORT.md).
+- **Totals add up on screen.** Use `apportion()` for any displayed column that has a total (D-039). `e2e/totals.spec.ts` must stay green.
+- **Drill state is in the URL** (`day`, `order`, `line`, `po`), changed with `history.pushState`; always keep `month` and `asOf` (D-037).
+- **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
+- **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
+- **Keyboard:** focus never falls back to the page after an action (D-042). Respect reduced motion (Recharts `isAnimationActive="auto"`).
 
 ## Folder map
 
 ```
+app/
+  page.tsx                  Month overview (/?month&asOf[&day&order&line&po] opens the drill-down)
+  actions/                  Action plan (/actions[?owner=])
+  what-if/                  What-if screen (/what-if[?kind&po&part&order&product&date])
+  how-it-works/             How the score works + back-test + reliability chart
+  data-quality/             data_issues by type (/data-quality[?type=])
+  layout.tsx header in components/app; error.tsx, not-found.tsx (plain messages)
 app/api/
   score/route.ts            GET  ?asOf&month          score tree + views + plan lines
   plan-line/[id]/route.ts   GET  ?asOf[&month]        one line: parts > POs > suppliers
   chase/route.ts            GET  ?asOf&month&limit    ranked actions
   what-if/route.ts          POST {asOf, month, overrides}
+  po/[id]/route.ts          GET  ?asOf[&month]        one PO: lines, receipts, expected arrival, supplier record
+  backtest/route.ts         GET                       the three back-tests (Oct train, Nov and 1-14 Dec test)
+  data-issues/route.ts      GET  [?type]              loader issues, grouped
+components/
+  app/                      header, count-up, plan-bar, status badges, loading/error/empty states
+  overview/ drill/ actions/ whatif/ method/   one folder per screen; drill/ = side panel + PO level
+  ui/                       shadcn (Base UI) primitives
+instrumentation.ts          pre-warms December's score, plan and back-tests at server start (D-038)
 lib/
   engine/                   PURE score engine
     index.ts                prepare() / scoreOf() / planLineDetail(); re-exports chaseList, whatIf
@@ -51,14 +80,19 @@ lib/
     chase.ts                greedy action plan (chasePlan) + single gains (chaseList); owners
     backtest.ts             back-test harness: truth, reliability, coverage (scripts/backtest.ts)
     whatIf.ts               overrides -> scenario -> delta
+    po.ts                   poDetail(): one PO as known on the as-of date + supplier record
     dist.ts rng.ts dates.ts params.ts types.ts
   data/                     CSV -> clean rows + data_issues (pure); engine-input.ts maps them to EngineData
   db/                       Drizzle schema, client (Postgres or PGlite), engine-data.ts (DB -> EngineData)
-  server/                   server-only: engine-cache.ts (data + LRU of prepared scores), http.ts (zod, errors)
+  server/                   server-only: engine-cache.ts (data + LRU of prepared scores, plan, back-tests, issues),
+                            http.ts (zod, errors), views.ts (page data + plain error messages)
+  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, api client
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
 tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
-docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT
+e2e/                        Playwright: smoke, totals, drill, screenshots (writes docs/screenshots/)
+docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT,
+                            UI_DIRECTION, ACCESSIBILITY, screenshots/
 data/                       take-home CSVs. NOT in git
 ```

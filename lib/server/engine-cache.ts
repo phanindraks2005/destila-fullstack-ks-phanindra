@@ -7,7 +7,9 @@ import "server-only";
 import { connect, type DbHandle } from "../db/client";
 import { queryEngineData } from "../db/engine-data";
 import type { EngineData, EngineParams } from "../engine/types";
-import { prepare, paramsKey, withDefaults, type Prepared } from "../engine";
+import { chasePlan, prepare, paramsKey, withDefaults, type ChasePlan, type Prepared } from "../engine";
+import { backtest, reliability, type BacktestResult, type ReliabilityRow } from "../engine/backtest";
+import { dataIssues } from "../db/schema";
 
 let handle: Promise<DbHandle> | null = null;
 let data: Promise<EngineData> | null = null;
@@ -47,4 +49,78 @@ export function getPrepared(asOf: string, month: string, params: Partial<EngineP
   cache.set(key, prepared);
   while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
   return prepared;
+}
+
+// ---------------------------------------------------------------------------------
+// Shared by the pages (server components) and the API routes, so both show the same numbers.
+// ---------------------------------------------------------------------------------
+
+
+const planMemo = new WeakMap<object, Map<number, ChasePlan>>();
+
+/** The greedy action plan for a prepared month, computed once per (prepared score, steps). */
+export async function getChasePlan(asOf: string, month: string, steps = 10, params: Partial<EngineParams> = {}): Promise<ChasePlan> {
+  const prep = await getPrepared(asOf, month, params);
+  let byN = planMemo.get(prep);
+  if (!byN) planMemo.set(prep, (byN = new Map()));
+  let plan = byN.get(steps);
+  if (!plan) byN.set(steps, (plan = chasePlan(prep, steps)));
+  return plan;
+}
+
+export interface BacktestCase {
+  label: string;
+  role: "training" | "test";
+  result: Omit<BacktestResult, "lines" | "orders">;
+  reliability: ReliabilityRow[];
+}
+
+/** The three back-tests of docs/03_BACKTEST.md (same dates, same seed), for "How the score works". */
+const CASES = [
+  { label: "October", role: "training", asOf: "2026-10-01", month: "2026-10", linesBefore: undefined },
+  { label: "November", role: "test", asOf: "2026-11-01", month: "2026-11", linesBefore: undefined },
+  { label: "1-14 December", role: "test", asOf: "2026-12-01", month: "2026-12", linesBefore: "2026-12-15" },
+] as const;
+let backtests: Promise<BacktestCase[]> | null = null;
+
+export function getBacktests(): Promise<BacktestCase[]> {
+  backtests ??= loadEngineData().then((d) =>
+    CASES.map((c) => {
+      const { lines, orders: _orders, ...rest } = backtest(d, c.asOf, c.month, {}, { linesBefore: c.linesBefore });
+      void _orders;
+      return { label: c.label, role: c.role, result: rest, reliability: reliability(lines) };
+    }),
+  );
+  backtests.catch(() => (backtests = null));
+  return backtests;
+}
+
+export interface IssueRow {
+  id: number;
+  tableName: string;
+  rowRef: string | null;
+  issueType: string;
+  severity: "info" | "warning" | "error";
+  details: string;
+  actionTaken: string;
+}
+
+/** Every row of data_issues (a few thousand), read once. */
+let issues: Promise<IssueRow[]> | null = null;
+export function getDataIssues(): Promise<IssueRow[]> {
+  issues ??= (async () => {
+    handle ??= connect();
+    return (await handle).db.select().from(dataIssues).orderBy(dataIssues.id);
+  })();
+  issues.catch(() => (issues = null));
+  return issues;
+}
+
+/** Warm the default view (today, its month) so the first visitor does not wait. */
+export async function prewarm(asOf: string, month: string): Promise<void> {
+  const t0 = performance.now();
+  await getChasePlan(asOf, month);
+  console.log(`[prewarm] ${month} as of ${asOf}: score and action plan ready in ${Math.round(performance.now() - t0)} ms`);
+  await getBacktests();
+  console.log(`[prewarm] back-tests ready in ${Math.round(performance.now() - t0)} ms`);
 }

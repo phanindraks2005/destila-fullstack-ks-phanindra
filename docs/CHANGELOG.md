@@ -1,5 +1,63 @@
 # Changelog
 
+## Phase 4: the screens
+
+**New: six screens for the plant head**, readable on a projector. Each has one huge number and one sentence that says what it means.
+- **Month overview** (`/`):
+  - controls: month switch (Oct, Nov, Dec, Jan draft) and an "As of" date (default 15 Dec 2026);
+  - the score, the likely range, units and ₹ not expected on time;
+  - "already built on time / still possible / already lost" and one plan bar whose four parts add up;
+  - "Why it's low" with the three biggest causes, and a chart per build day with today marked;
+  - January (a draft plan) asks "What should we start now?".
+- **Drill-down:**
+  - month → day → order → product → parts → PO → supplier, in one side panel with a breadcrumb;
+  - every level is in the URL, so Back closes one level and any level can be shared;
+  - parts show their status in words: In stock, Waiting for quality check, On a PO, on time, On a PO, late, Not ordered, Design not approved;
+  - the part holding the line back is highlighted and named in the first sentence;
+  - a PO shows its dates, quantities, owner and expected arrival, plus the supplier's record as a chart.
+- **Action plan** (`/actions`): "Do these 5: December goes from 24.6% to 30.9%".
+  - A staircase chart, then each step with its owner, gain in units and ₹, act-by and needed-by dates, and an urgency badge.
+  - A "What's mine" filter.
+  - "Already assumed in the score" for POs that must be raised today.
+- **What-if** (`/what-if`, and inline on any part or PO in the drill-down):
+  - old score, new score, the change, and the orders that gain;
+  - several changes can be combined;
+  - Reset.
+- **How the score works** (`/how-it-works`):
+  - the method in plain words, with a diagram and the settings;
+  - the back-test: "On 1 Nov the score said 35.9% of November would be built on time. 34.4% was.";
+  - a reliability chart.
+- **Data quality** (`/data-quality`): the 863 loader issues by type, what was done about each, and links to the rows.
+
+**New: API routes** `GET /api/po/[id]`, `GET /api/backtest`, `GET /api/data-issues[?type]`. `GET /api/chase` uses the cached plan.
+
+**New in the engine** (no number moved, D-041):
+- `poDetail()` for the PO level.
+- `actLate`, `partName`, `vendorName`, `poId` and `rmCode` on each action.
+- `npm run backtest` and `npm run score` print exactly what Phase 3 printed.
+
+**New: speed.**
+- The server pre-computes December's score, its plan and the back-tests at start (`instrumentation.ts`, D-038).
+- Pages show skeletons while they load.
+- Drill-down levels change without a server round trip.
+
+**New: tests.**
+- `npm run e2e`: 19 Playwright tests:
+  - one smoke test per screen (the headline sentence, no error, no statistics words);
+  - "month total = sum of the days = the plan bar" for December, November and January;
+  - a drill-down deep link; Back closing one level at a time; keyboard focus in the panel;
+  - the five screenshots in `docs/screenshots/`.
+- The real-data unit tests got a 120 s timeout (D-043).
+
+**Accessibility (WCAG 2.1 AA)**, from an audit written up in [ACCESSIBILITY.md](ACCESSIBILITY.md):
+- Keyboard focus goes into the drill-down and follows each level.
+- The what-if forms keep focus after every action.
+- Drill-down rows are real buttons, and results are read out to screen readers.
+- Inputs, the today line and the supplier bars have enough contrast.
+- Charts follow the reduced-motion setting.
+
+**Changed:** `next.config.ts` sets `agentRules: false`, `experimental.agentUpgrade: false` and `devIndicators: false`, and `AGENTS.md` was removed (D-040).
+
 ## Phase 3: back-test, calibration, realistic action plan (no screens yet)
 
 **New: a back-test.**

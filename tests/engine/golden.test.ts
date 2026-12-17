@@ -13,7 +13,8 @@ import type { ScoreNode } from "@/lib/engine/types";
 
 const DATA_DIR = "data";
 
-describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("engine on the real data", () => {
+// Real-data runs take 5-20 s each (a back-test is three full scores); Vitest's 5 s default is too tight.
+describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("engine on the real data", { timeout: 120_000 }, () => {
   const data = engineDataFromClean(cleanAll(readAllTables(DATA_DIR)).tables);
   const dec = prepare(data, "2026-12-15", "2026-12");
   const r = scoreOf(dec);

@@ -7,8 +7,8 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import type { ChaseAction, ChasePlan } from "@/lib/engine/types";
-import { chaseList, chasePlan } from "@/lib/engine";
-import { getPrepared, hasPlan } from "@/lib/server/engine-cache";
+import { chaseList } from "@/lib/engine";
+import { getChasePlan, getPrepared, hasPlan } from "@/lib/server/engine-cache";
 import { noPlan, badRequest, queryOf, scoreQuery, serverError } from "@/lib/server/http";
 
 const chaseQuery = scoreQuery.and(
@@ -31,7 +31,8 @@ export async function GET(request: Request): Promise<Response> {
     if (!byKey) memo.set(prep, (byKey = new Map()));
     const key = `${q.data.mode}|${q.data.limit}`;
     let out = byKey.get(key);
-    if (!out) byKey.set(key, (out = q.data.mode === "plan" ? chasePlan(prep, q.data.limit) : chaseList(prep, q.data.limit)));
+    if (!out)
+      byKey.set(key, (out = q.data.mode === "plan" ? await getChasePlan(q.data.asOf, q.data.month, q.data.limit, q.data.runs ? { runs: q.data.runs } : {}) : chaseList(prep, q.data.limit)));
     return Response.json(q.data.mode === "plan" ? out : { asOf: prep.s.asOf, month: prep.s.month, actions: out });
   } catch (err) {
     return serverError(err);

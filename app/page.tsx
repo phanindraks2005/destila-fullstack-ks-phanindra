@@ -1,69 +1,134 @@
-import Image from "next/image";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { History } from "lucide-react";
+import { ErrorState, PageSkeleton } from "@/components/app/states";
+import { DrillPanel } from "@/components/drill/drill-panel";
+import { DayChart } from "@/components/overview/day-chart";
+import { FirstActions, StartNow } from "@/components/overview/first-actions";
+import { Headline } from "@/components/overview/headline";
+import { WhyLow } from "@/components/overview/why-low";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getBacktests, getChasePlan } from "@/lib/server/engine-cache";
+import { load, scoreFor } from "@/lib/server/views";
+import { day, monthName, pct } from "@/lib/ui/format";
+import { buildOverview, type OverviewData } from "@/lib/ui/overview";
+import { href, viewOf, type View } from "@/lib/ui/params";
 
-export default function Home() {
+export default function OverviewPage({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Suspense fallback={<PageSkeleton label="Working out the score for this month…" />}>
+      <Overview searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  await connection();
+  const view = viewOf(await searchParams);
+  const res = await load(view, () => scoreFor(view));
+  if (!res.ok) return <ErrorState message={res.message} />;
+  const o = buildOverview(res.data);
+  const draft = o.planStatus === "draft";
+
+  return (
+    <>
+      <Headline
+        o={o}
+        actual={
+          <Suspense fallback={null}>
+            <WhatHappened view={view} />
+          </Suspense>
+        }
+      />
+
+      {o.monthOver ? (
+        <PastMonthNote o={o} view={view} />
+      ) : (
+        <div className={draft ? "mt-12 grid grid-cols-1 gap-12 xl:grid-cols-[7fr_5fr]" : "mt-12 grid grid-cols-1 gap-12 xl:grid-cols-[6fr_5fr]"}>
+          {draft ? (
+            <>
+              <Suspense fallback={<ActionsSkeleton />}>
+                <Actions view={view} draft />
+              </Suspense>
+              <WhyLow why={o.why} shortfall={o.total.atRisk + o.total.lost} />
+            </>
+          ) : (
+            <>
+              <WhyLow why={o.why} shortfall={o.total.atRisk + o.total.lost} />
+              <Suspense fallback={<ActionsSkeleton />}>
+                <Actions view={view} />
+              </Suspense>
+            </>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
+
+      <div className="mt-14 border-t border-border pt-10">
+        <DayChart days={o.days} asOf={o.asOf} total={o.total} />
+      </div>
+
+      <DrillPanel lines={o.lines} days={o.days} asOf={o.asOf} month={o.month} />
+    </>
+  );
+}
+
+async function Actions({ view, draft = false }: { view: View; draft?: boolean }) {
+  const res = await load(view, () => getChasePlan(view.asOf, view.month));
+  if (!res.ok) return <ErrorState title="The action plan could not be worked out" message={res.message} />;
+  return draft ? <StartNow plan={res.data} view={view} /> : <FirstActions plan={res.data} view={view} />;
+}
+
+/** For the back-test dates, what was really built on time (the reviewer's check). */
+async function WhatHappened({ view }: { view: View }) {
+  const cases = await getBacktests().catch(() => []);
+  const c = cases.find((x) => x.result.asOf === view.asOf && x.result.month === view.month);
+  if (!c) return null;
+  const r = c.result;
+  return (
+    <p className="mt-4 flex items-start gap-2 rounded-md bg-good-soft px-4 py-3 text-lg">
+      <History aria-hidden className="mt-1 size-5 shrink-0 text-good" />
+      <span>
+        What really happened: <span className="font-semibold">{pct(r.actual / r.planned)}</span> was built on time
+        {r.linesBefore ? ` (days before ${day(r.linesBefore)}, the last day with results)` : ""}. Predicted on {day(r.asOf)}:{" "}
+        {pct(r.predicted / r.planned)}.{" "}
+        <Link href={href("/how-it-works", view)} className="text-info underline-offset-4 hover:underline">
+          How the score is checked
+        </Link>
+      </span>
+    </p>
+  );
+}
+
+function PastMonthNote({ o, view }: { o: OverviewData; view: View }) {
+  const start = `${o.month}-01`;
+  return (
+    <section className="mt-10 max-w-3xl">
+      <h2 className="text-2xl font-semibold tracking-tight">This month is over</h2>
+      <p className="mt-2 text-lg text-muted-foreground">
+        Every build day of {monthName(o.month)} is before {day(o.asOf)}, so there is nothing left to chase. To see what the score said at the start of the month,
+        and how close it came, look at it as of {day(start)}.
+      </p>
+      <Link
+        href={href("/", { ...view, asOf: start })}
+        className="mt-4 inline-flex rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground hover:bg-primary/90"
+      >
+        See {monthName(o.month)} as of {day(start)}
+      </Link>
+    </section>
+  );
+}
+
+function ActionsSkeleton() {
+  return (
+    <div className="space-y-3" aria-busy="true">
+      <p className="sr-only">Working out the action plan</p>
+      <Skeleton className="h-8 w-52" />
+      <Skeleton className="h-7 w-80" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-14 w-full" />
+      ))}
+      <p className="text-base text-muted-foreground">Working out the action plan…</p>
     </div>
   );
 }

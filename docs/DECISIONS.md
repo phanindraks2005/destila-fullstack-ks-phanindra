@@ -300,3 +300,172 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** Slips in the data are 1–2 days (of 175 builds with parts in time, 15 slipped: 11 by 1 day, 4 by 2 days). Removing them from the month too would double-count.
 - **Alternatives:** Apply the factor to both (the Phase 2 hook did).
 - **Impact:** November by month end: 52.0% predicted vs 52.8% actual.
+
+---
+
+# Phase 4: the screens
+
+## D-033 · Visual direction: the shop-floor planning board, light theme, Barlow (ui-ux-pro-max's navy/Fira rejected)
+
+- **Decision:**
+  - A light theme on cool paper `#F7F8F6`, with graphite text `#1F2933`.
+  - Floor-tape yellow `#F5C518` is kept for "now" only.
+  - Fonts: Barlow for text, Barlow Condensed for the one huge number per screen.
+  - No card grid: bands separated by space and one hairline.
+  - Written up in [UI_DIRECTION.md](UI_DIRECTION.md).
+- **Why:**
+  - The screens are read on a projector in the morning review, where dark themes and thin grey text wash out.
+  - Graphite on paper is 13.9:1, and nothing important is under 14 px.
+  - Barlow comes from road-sign lettering, which is made to be read from a distance.
+  - The condensed cut fits "24.6%" at about 150 px without pushing the sentence off a 1280 px screen.
+  - Factory language (tape, andon green/amber/red, the board's big number) is already trusted on the floor.
+- **Alternatives:** `ui-ux-pro-max --design-system` suggested navy `#1E40AF` with Fira Sans and Fira Code. Rejected:
+  - It is the generic dashboard default; the same query for any B2B dashboard returns it.
+  - Fira Code makes data labels look like a developer tool.
+  - A navy primary would be a second blue next to the "expected" blue in every chart.
+  - The first draft's Inter plus navy was rejected for the same reason.
+- **Impact:** Every screen uses three-layer tokens in `app/globals.css` (primitive `--p-*`, semantic, component `--seg-*`). There is no dark theme.
+
+## D-034 · Chart choices and the validated palette
+
+- **Decision:**
+  - **Plan bar:** one 100% stacked bar per month, day, order or line: built on time / expected on time / at risk / already lost.
+  - **Day chart:** stacked bars per build day, with a "Done" band and the today line.
+  - **Action plan:** a step line (`stepAfter`) per action.
+  - **Supplier record:** a histogram of past deliveries by lateness bucket.
+  - **Back-test:** a reliability scatter against the diagonal.
+  - **Colours:** green `#1E7B4F`, blue `#2563A8`, amber `#B7791F` (marks only; amber text is `#8A5A0B`), red `#B42318`. At risk and lost are also hatched.
+- **Why:**
+  - A bar whose parts add up shows that totals add up. A gauge or donut hides the four parts.
+  - Steps match how the plan works: each action moves the score once, it does not slope.
+  - The `dataviz` validator failed the first palette. Blue `#2F5D8A` was under the chroma floor next to the green, and amber text was 2.94:1. The final four pass all six checks, colour-vision separation included.
+  - Hatching keeps at risk and lost apart in print, under colour blindness and on a washed-out projector.
+- **Alternatives:**
+  - A gauge for the headline: rejected, it shows one number and no parts.
+  - Line charts per day: rejected, days are separate builds, not a series.
+  - Four KPI cards: rejected, the totals would be stated rather than shown.
+- **Impact:** Every chart is a labelled `role="img"` with its numbers also on the page as text (D-042).
+
+## D-035 · Words: one glossary, no statistics on screen
+
+- **Decision:** One set of plain terms, kept in `lib/ui/copy.ts`:
+  - "Built on time", "Expected on time", "At risk", "Already lost" (the four parts of the bar);
+  - "likely between 23% and 27%" (the P10–P90 range);
+  - "possible futures" (simulation runs);
+  - "the part holding it back" (the binding part);
+  - "promised" (the PO's promised date);
+  - "chase", "approve", "raise a PO", "act by", "needed by".
+- **Why:** The bar is a plant head who understands each screen in 10 seconds. `design:ux-copy` reviewed every label, button, empty state and error.
+- **Alternatives:** Show the statistical terms with tooltips. Rejected: the tooltip is mouse-only, and the term still lands first.
+- **Impact:** Errors follow one pattern: what happened, then what to do (`ERRORS` in `copy.ts`); a stack trace is never shown. The words "P10", "P90", "Monte Carlo", "survival" and "binding" do not appear in any rendered page.
+
+## D-036 · What is hidden from the screen, and why
+
+- **Decision:** These stay in the API, the CLI and the docs, not on screen:
+  - the raw P10/P90 values: the screen rounds the range to whole percent;
+  - run counts, seeds, Kaplan-Meier, shrinkage weights, the correlation rho;
+  - plan-line ids: they live in the URL only;
+  - the value-weighted score (25.1%): rupees appear as "₹17.1 crore of ₹22.8 crore not expected on time", not as a second percentage;
+  - internal `data_issues` type codes: they map to plain names in `lib/ui/data-quality.ts`.
+- **Why:**
+  - Each hidden item is a second number the plant head would have to reconcile with the headline in 10 seconds.
+  - Units are the headline because the score is defined as units of the final plan (D-004). Rupees answer "how much does it matter".
+- **Alternatives:** A toggle for "analyst detail". Not built; the analyst has the CLI and the API.
+- **Impact:** The one place that names the method is "How the score works": 500 possible futures, the back-test and the settings table, in plain words.
+
+## D-037 · Drill-down state lives in the URL, changed with `history.pushState`
+
+- **Decision:**
+  - The drill level is in the query string: `?month&asOf&day&order&line&po`. Every link keeps `month` and `asOf`.
+  - Levels change with `window.history.pushState`. Next 16 syncs `useSearchParams` from it without a server round trip.
+  - The action plan's "What's mine" filter (`?owner=`) works the same way.
+  - The what-if screen reads a prefill from the URL (`?kind&po&part&order&product&date`).
+- **Why:**
+  - The browser's Back closes one level, and a link to any level can be shared.
+  - `router.push` would re-render the server components and re-read the score for every click.
+- **Alternatives:**
+  - `router.push`: a server round trip per level.
+  - Intercepting/parallel routes for the panel: more files for the same behaviour.
+  - Component state: no Back, no sharing.
+- **Impact:** `e2e/drill.spec.ts` checks that a deep link opens the right level and that Back closes one level at a time, down to the bare overview.
+
+## D-038 · Cache pre-warm in `instrumentation.ts`
+
+- **Decision:** `register()` prepares December's score and action plan, then the three back-tests, when the server starts. It is skipped during `next build`, when `DATABASE_URL` is unset, and with `PREWARM=0`.
+- **Why:** A cold first visit had to wait for the engine. Measured on this machine: score plus plan ready about 6.9 s after start, back-tests about 10.6 s. After the pre-warm, the first visitor gets cached results.
+- **Alternatives:**
+  - Warm on the first request: the first visitor, often the reviewer, waits.
+  - A scheduled job: there is nothing to schedule in a local app.
+- **Impact:** `next build` still needs no database. Pre-warm failures are logged, never thrown.
+
+## D-039 · Exact rounding: every row and column adds up on screen
+
+- **Decision:**
+  - Displayed day values are apportioned with the largest-remainder method (`apportion()` in `lib/ui/format.ts`), so each column sums to the month and each row's parts sum to its plan.
+  - Past days use what was really built. "On time" is always built plus expected.
+  - The drill-down levels apportion their rows the same way.
+- **Why:** Rounding each cell on its own leaves the month row a few units off its days. A plant head who adds them up loses trust, and the first draft needed a "may not add up" footnote.
+- **Alternatives:** Round each cell and add a disclaimer. Rejected.
+- **Impact:** `e2e/totals.spec.ts` checks, for December, November and the January draft:
+  - every column of the day table sums to the month row;
+  - every row splits exactly into its four parts;
+  - the month row equals the plan bar's label and legend;
+  - the headline shows the same totals.
+
+## D-040 · No `AGENTS.md`, no dev badge
+
+- **Decision:** `agentRules: false`, `experimental.agentUpgrade: false` and `devIndicators: false` in `next.config.ts`. The `AGENTS.md` the dev server had written was deleted.
+- **Why:**
+  - Next 16's dev server writes an `AGENTS.md` into the project, which is not this project's file to carry. Two settings write it: `agentRules` writes its "agent rules" block, and `agentUpgrade` (default `"security"`) writes an "upgrade reminders" block. With only the first off, the file came back.
+  - The floating dev badge showed in the review screenshots.
+- **Alternatives:** Ignore `AGENTS.md` in git. It would still be regenerated in the working tree.
+- **Impact:** None on the app.
+
+## D-041 · Engine additions for the screens; no number moved
+
+- **Decision:**
+  - New pure `poDetail()` (`lib/engine/po.ts`). It returns a PO's header, its lines, the receipts and QC results known before the as-of date, and an expected arrival for each open line. The arrival comes from the supplier's learned delay at the 10th, 50th and 90th percentile, clamped to the as-of date.
+  - It also returns a plain summary sentence and the supplier's past-delivery histogram.
+  - `ChaseAction` gains `actLate`, `partName`, `vendorName`, `poId` and `rmCode`.
+  - New routes: `GET /api/po/[id]`, `GET /api/backtest`, `GET /api/data-issues[?type]`.
+- **Why:** The PO level and the action plan needed these fields as data, not parsed back out of sentences. As-of discipline holds: nothing dated on or after the as-of date is read.
+- **Alternatives:** Build PO detail in the UI from `planLineDetail()`. Rejected: it has no receipt history and no supplier record.
+- **Impact:**
+  - `npm run backtest` reprints all 66 table rows of 03_BACKTEST.md identically.
+  - `npm run score` gives the same December (24.6% [23.1–26.6], 6,150 of 24,950, plan 27.4 → 31.9%).
+  - All 72 unit tests pass.
+
+## D-042 · Accessibility: the panel manages its own focus; charts are not tab stops
+
+- **Decision:**
+  - The drill-down moves focus to its title on open and on every level change. Escape returns focus to the opener.
+  - Rows are real buttons.
+  - What-if results are read out by a live region that is always on the page.
+  - Busy buttons use `aria-disabled` instead of `disabled`.
+  - Recharts' `accessibilityLayer` is off; every chart's numbers are on the page as text.
+  - Chart animation is `"auto"`, so it follows the user's reduced-motion setting.
+- **Why:** Found by `design:accessibility-review` ([ACCESSIBILITY.md](ACCESSIBILITY.md)):
+  - Base UI only moves focus when its own trigger opens a dialog, and this panel opens from the URL (D-037). Keyboard users were left behind it.
+  - Disabled buttons drop focus to the page.
+  - Recharts 3 puts an unnamed `role="application"` in the tab order.
+- **Alternatives:** A Base UI trigger per row. The panel would no longer open from a shared link.
+- **Impact:**
+  - WCAG 2.1 AA contrast passes for every text and mark pair.
+  - `e2e/drill.spec.ts` checks focus in, a 14-press Tab trap, and Escape back to the opener.
+
+## D-043 · End-to-end tests in TypeScript `@playwright/test`; real-data unit tests get 120 s
+
+- **Decision:**
+  - `e2e/*.spec.ts`, run with `npm run e2e` against the dev server (reused if running).
+  - One worker; `PW_CHANNEL=chrome` uses the installed Chrome.
+  - The golden real-data Vitest suite has a 120 s timeout.
+- **Why:**
+  - The `webapp-testing` skill's examples are Python. This repo is TypeScript with npm scripts, so the same method runs in `@playwright/test`: wait for the network to settle, inspect, act.
+  - The engine is real, so one worker avoids two scores competing.
+  - On a loaded machine, the committed Phase 3 tests timed out at Vitest's 5 s default, the same as the Phase 4 code. The values were right, only slow.
+- **Alternatives:**
+  - Python Playwright: a second toolchain for one folder.
+  - Mocked API responses: they would not catch numbers that disagree between screens.
+- **Impact:**
+  - 19 end-to-end tests, including the five screenshots in `docs/screenshots/`.
+  - Reviewers without Chrome run `npx playwright install chromium` once.

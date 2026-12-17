@@ -254,3 +254,4 @@ export { chaseList, chasePlan } from "./chase";
 export { whatIf } from "./whatIf";
 export { DEFAULT_PARAMS, withDefaults, paramsKey } from "./params";
 export type * from "./types";
+export { poDetail, lateWords, type PoDetail } from "./po";

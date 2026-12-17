@@ -46,3 +46,11 @@ next-env.d.ts
 
 # local PGlite database (no-Docker fallback)
 /.pglite/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
+# local tool config (Claude desktop preview)
+/.claude/launch.json
