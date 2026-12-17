@@ -1,0 +1,36 @@
+# docker compose up  ->  Postgres 16 + the app, migrated and seeded from ./data.
+# Open http://localhost:3000. No keys or accounts needed.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: destila
+      POSTGRES_PASSWORD: destila
+      POSTGRES_DB: destila
+    ports:
+      - "${DB_PORT:-5432}:5432" # set DB_PORT if 5432 is taken on your machine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U destila -d destila"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://destila:destila@db:5432/destila
+      DATA_DIR: /app/data
+      SEED_ON_START: "true"
+    volumes:
+      # The CSVs are not in git (the brief forbids publishing them); mount them read-only.
+      - ./data:/app/data:ro
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+volumes:
+  pgdata:
