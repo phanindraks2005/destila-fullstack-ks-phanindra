@@ -49,14 +49,40 @@ export interface EngineParams {
   tailMeanDays: number;
   /** Correlation of delays between lines on the same PO; "learned" = measured from history. */
   samePoCorrelation: number | "learned";
-  /** Calibration hook for Phase 3: share of part-feasible units the line really builds. */
-  executionFactor: number;
+  /**
+   * On-time execution rate: share of units whose parts are there in time that really get
+   * built by their date. "learned" = from past builds before the as-of date (D-027).
+   * Applied to simulated on-time units only; units that slip still count by month end.
+   */
+  executionFactor: number | "learned";
+  /** Used when fewer than 10 past builds exist (no builds before 5 Oct in this data). */
+  executionFactorPrior: number;
+  /**
+   * How the rate is applied. "line" (default): in each run a line either makes its date
+   * (probability = rate) or slips past it, as real lines do (89% are all-or-nothing).
+   * "scale": every line's units are multiplied by the rate (rejected, D-027).
+   */
+  slipMode: "line" | "scale";
+  /** Days between parts usable and the build. "learned" = sampled from past builds (D-026). */
+  buildLagDays: number | "learned";
+  /** Used when there is too little build history. */
+  buildLagPriorDays: number;
+  /**
+   * Daily capacity per product family as a quantile of past daily output (0..1), or null =
+   * off. Back-test candidate only (D-028): applied in lib/engine/backtest.ts, not in the engine.
+   */
+  capacityQuantile: number | null;
   /** Count production rows identical to an earlier row (the stock ledger says they were real). */
   countSuspectedDuplicateBuilds: boolean;
   /** Parts with no PO: assume a PO is raised today (true) or that nothing comes (false). */
   assumeMissingPoRaisedToday: boolean;
-  /** "Chase supplier" fix: an overdue PO arrives this many days after the as-of date. */
-  chasedArrivalDays: number;
+  /**
+   * "Chase supplier" = the supplier ships now: GRN on max(promised, today + this quantile of
+   * the supplier's order-to-GRN times). 0.1 = as fast as its fastest 10% of orders (D-029).
+   */
+  chaseArrivalQuantile: number;
+  /** Steps in the greedy chase plan (D-030). */
+  chasePlanSteps: number;
   /** Most candidate actions re-simulated for the chase list. */
   maxChaseCandidates: number;
 }
@@ -160,7 +186,8 @@ export interface ScoreResult {
   planStatus: "final" | "draft";
   runs: number;
   seed: number;
-  executionFactor: number;
+  /** Execution model used: learned or prior values (D-026, D-027). */
+  execution: { buildLagDays: number; onTimeRate: number; source: string };
   /** The month total, with children day -> order -> product. */
   tree: ScoreNode;
   byOrder: ScoreNode[];
@@ -193,6 +220,36 @@ export interface ChaseAction {
   actBy: string;
   ordersAffected: string[];
   reason: string;
+}
+
+/** One step of the greedy action plan: its gain is measured with every step above it done. */
+export interface ChasePlanStep extends ChaseAction {
+  /** Gain if this action were done alone (from today's state). */
+  singleGainUnits: number;
+  singleGainValue: number;
+  /** Expected units / value on time with this step and all steps above it done. */
+  cumulativeUnits: number;
+  cumulativeValue: number;
+  cumulativeScore: number;
+  cumulativeValueScore: number | null;
+}
+
+export interface ChasePlan {
+  asOf: string;
+  month: string;
+  plannedUnits: number;
+  plannedValue: number;
+  /** The month's score today (nothing done beyond what the score assumes). */
+  start: { units: number; value: number; score: number; valueScore: number | null };
+  /** Greedy plan, best first. cumulative = start + sum of gains above, exactly. */
+  steps: ChasePlanStep[];
+  /**
+   * POs the score already assumes are raised today (D-013). Not in the plan's sums: the
+   * gain shown is what is lost if they are NOT raised.
+   */
+  protect: ChaseAction[];
+  candidatesEvaluated: number;
+  timingMs: number;
 }
 
 export interface WhatIfResult {

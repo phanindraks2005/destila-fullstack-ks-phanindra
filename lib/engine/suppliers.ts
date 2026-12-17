@@ -42,6 +42,13 @@ export interface Behaviour {
   splitFracs: number[];
   /** Days between first and second delivery of a split line. */
   splitGap: Dist;
+  /**
+   * "If the supplier ships now": days from today to GRN, the fast tail (chaseArrivalQuantile)
+   * of this supplier's order-to-GRN times, shrunk toward its lane. At least 1 day (D-029).
+   */
+  fastLead: (vendorId: string) => number;
+  /** The same per lane, for docs and notes. */
+  laneFastLead: { Domestic: number; Import: number };
   /** Rejected share per delivery: vendor list, lane list, vendor weight. */
   rejects: (vendorId: string | null) => { own: number[]; lane: number[]; w: number };
   /** Correlation of delays between lines of the same PO (the "same truck" effect). */
@@ -197,7 +204,12 @@ export function learnBehaviour(data: EngineData, s: Snapshot, params: EnginePara
     medianLead: quantile(lead(v), 0.5),
   });
 
+  const fast = (d: Dist) => Math.max(1, quantile(d, params.chaseArrivalQuantile));
+  const laneFastLead = { Domestic: fast(laneDist(leadObs, "Domestic")), Import: fast(laneDist(leadObs, "Import")) };
+
   return {
+    fastLead: (v) => fast(lead(v)),
+    laneFastLead,
     delay: (v) => delay(v),
     lead,
     approval,

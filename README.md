@@ -2,8 +2,9 @@
 
 How much of this month's production plan can really be built on time, and what to chase first to raise it.
 
-> Status: **Phase 2, score engine.** Data loader (Phase 1) + the score engine, chase list, what-if, API and CLI.
-> Screens come next. See [docs/PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md).
+> Status: **Phase 3, back-test and calibration.** Data loader (Phase 1), score engine, action plan, what-if, API and CLI (Phase 2),
+> calibrated on October and tested on November and December (Phase 3). Screens come next.
+> See [docs/PHASE_3_REPORT.md](docs/PHASE_3_REPORT.md) and [docs/03_BACKTEST.md](docs/03_BACKTEST.md).
 
 ## Run it
 
@@ -39,7 +40,8 @@ npm run dev                 # http://localhost:3000
 | `npm run db:setup` | Both of the above |
 | `npm run db:check` | Print row counts, built qty per month, issues per table |
 | `npm run db:generate` | Generate a new migration after changing `lib/db/schema.ts` |
-| `npm run score -- --asOf 2026-12-15 --month 2026-12` | Print the score, its P10-P90 range and the top 10 chase actions (add `--source csv` to run straight from `data/` with no database) |
+| `npm run score -- --asOf 2026-12-15 --month 2026-12` | Print the score, its P10-P90 range and the 10-step action plan with the cumulative score (`--single` for single-action gains; `--source csv` to run straight from `data/` with no database). For a past month it also prints predicted vs actual. |
+| `npm run backtest` | Reproduce every table in [docs/03_BACKTEST.md](docs/03_BACKTEST.md) from scratch (fixed seed, ~16 s; `--source csv` works too) |
 | `npm test` | Vitest: cleaning rules and the score engine (the real-data test skips when `data/` is absent) |
 | `npm run typecheck` | TypeScript strict check |
 
@@ -55,7 +57,7 @@ lib/data/            CSV -> clean rows + issues. Pure functions, no DB access
 lib/engine/          the score engine. Pure TypeScript, no DB, no Next.js
 lib/server/          server-only caching + API request helpers
 app/api/             score, plan-line, chase, what-if route handlers
-scripts/             migrate, seed, db-check, score (CLI)
+scripts/             migrate, seed, db-check, score (CLI), backtest
 tests/data/          Vitest tests for the cleaning rules
 tests/engine/        Vitest tests for the engine (fixtures + a golden real-data test)
 docs/                data notes and phase reports
@@ -69,7 +71,7 @@ All routes read the database at request time (never at build time) and cache res
 | --- | --- |
 | `GET /api/score?asOf=2026-12-15&month=2026-12` | Score tree month > day > order > product, views by order / product / customer, every plan line with reasons |
 | `GET /api/plan-line/PL-00700?asOf=2026-12-15` | One plan line: parts, POs, suppliers and why it is short |
-| `GET /api/chase?asOf=2026-12-15&month=2026-12&limit=25` | Actions ranked by extra units on time, with owner and deadline |
+| `GET /api/chase?asOf=2026-12-15&month=2026-12&limit=10` | The action plan: each action's gain given the ones above it, and the score after doing 1..n (adds up exactly), with owner and deadline. `&mode=single` ranks each action on its own |
 | `POST /api/what-if` `{ "asOf", "month", "overrides": [...] }` | Score before / after the overrides, change per order |
 
 ## Data handling

@@ -15,6 +15,7 @@ import { BASE_SCENARIO, makeContext, simulate, type OrderSim, type SimContext } 
 import { buildTree, percentile, type LineRuns } from "./aggregate";
 import { describePartSupply, explainLine, makeExplainContext, type ExplainContext } from "./explain";
 import { withDefaults } from "./params";
+import { learnExecution, type Execution } from "./execution";
 import { fromDay } from "./dates";
 
 export interface Prepared {
@@ -23,6 +24,7 @@ export interface Prepared {
   s: Snapshot;
   b: Behaviour;
   ctx: SimContext;
+  exec: Execution;
   ec: ExplainContext;
   base: Map<string, OrderSim>;
   timing: { prepare: number; simulate: number };
@@ -35,7 +37,8 @@ export function prepare(data: EngineData, asOf: string, month: string, partial: 
   const t0 = performance.now();
   const s = buildSnapshot(data, asOf, month, params);
   const b = learnBehaviour(data, s, params);
-  const ctx = makeContext(s, b, params);
+  const exec = learnExecution(data, s.asOfDay, params);
+  const ctx = makeContext(s, b, params, exec);
   const knownPo = new Map(data.purchaseOrders.filter((p) => p.createdAt < asOf).map((p) => [p.poId, p.soId]));
   const everOrdered = new Set(
     data.purchaseOrderLines.filter((l) => knownPo.has(l.poId)).map((l) => `${knownPo.get(l.poId)}|${l.rmCode}`),
@@ -44,7 +47,7 @@ export function prepare(data: EngineData, asOf: string, month: string, partial: 
   const t1 = performance.now();
   const base = simulate(ctx, BASE_SCENARIO);
   const t2 = performance.now();
-  return { data, params, s, b, ctx, ec, base, timing: { prepare: t1 - t0, simulate: t2 - t1 } };
+  return { data, params, s, b, ctx, exec, ec, base, timing: { prepare: t1 - t0, simulate: t2 - t1 } };
 }
 
 /** Per scored line: runs of on-time / by-month-end units (built so far + simulated). */
@@ -69,6 +72,11 @@ export function lineRuns(prep: Prepared, sims: Map<string, OrderSim>): (LineRuns
     });
   }
   return out.sort((a, b) => a.line.buildDay - b.line.buildDay || a.line.planLineId.localeCompare(b.line.planLineId));
+}
+
+function executionNote(e: Execution): string {
+  const src = e.source.lag === "history" ? `both learned from ${e.evidence.builds} builds before this date` : "October's values: no build history before this date";
+  return `Builds happen about ${e.lagDays} day${e.lagDays === 1 ? "" : "s"} after the last part is usable, and when parts are there in time ${(e.onTimeRate * 100).toFixed(0)}% of lines are built by their date (${src}).`;
 }
 
 function statusOf(s: Snapshot, l: PlanLineState): PlanLineResult["status"] {
@@ -117,7 +125,7 @@ export function scoreOf(prep: Prepared): ScoreResult {
   const cancelled = s.cancelledLines;
   const notes: string[] = [
     `Scored against plan "${s.planVersion}" (${s.planStatus}). Builds moved to other months do not change this month's target.`,
-    `Stock as of ${s.asOf}: latest inventory snapshot ${s.stockInfo.snapshotDate ?? "none"}, rolled forward with receipts and builds. ${s.stockInfo.recoveredMissingRows} order/part stock records missing from the snapshot were rebuilt from receipts and builds.`,
+    `Stock as of ${s.asOf}: latest inventory snapshot ${s.stockInfo.snapshotDate ?? "none"}, rolled forward with receipts and builds. ${s.stockInfo.recoveredMissingRows} order/part stock records missing from the snapshot were rebuilt from receipts and builds.${s.stockInfo.assumedConsumables.length ? ` No snapshot existed yet, so ${s.stockInfo.assumedConsumables.length} bulk consumables never bought on a PO (${s.stockInfo.assumedConsumables.join(", ")}) are assumed available.` : ""}`,
     params.countSuspectedDuplicateBuilds
       ? "Production rows that repeat an earlier row are counted as real builds (the stock records show their parts were used)."
       : "Production rows that repeat an earlier row are NOT counted.",
@@ -125,7 +133,7 @@ export function scoreOf(prep: Prepared): ScoreResult {
       ? "Parts nobody has ordered yet are assumed to be ordered today, with the supplier's usual lead time."
       : "Parts nobody has ordered yet are assumed not to arrive.",
     `Supplier delays are learned from deliveries before ${s.asOf} only; lines on the same PO move together with correlation ${prep.b.rho.toFixed(2)}.`,
-    `Execution factor ${params.executionFactor} (not tuned yet).`,
+    executionNote(prep.exec),
   ];
   const unknown = s.lines.filter((l) => l.inScoredMonth && l.unitPrice === null);
   if (unknown.length)
@@ -138,7 +146,11 @@ export function scoreOf(prep: Prepared): ScoreResult {
     planStatus: s.planStatus,
     runs: params.runs,
     seed: params.seed,
-    executionFactor: params.executionFactor,
+    execution: {
+      buildLagDays: prep.exec.lagDays,
+      onTimeRate: prep.exec.onTimeRate,
+      source: `lag from ${prep.exec.source.lag}, rate from ${prep.exec.source.rate} (${prep.exec.evidence.builds} past builds)`,
+    },
     tree,
     byOrder,
     byProduct,
@@ -238,7 +250,7 @@ export function planLineDetail(prep: Prepared, planLineId: string): PlanLineDeta
 
 const describe = (prep: Prepared, so: string, rm: string) => describePartSupply(prep.ec, so, rm);
 
-export { chaseList } from "./chase";
+export { chaseList, chasePlan } from "./chase";
 export { whatIf } from "./whatIf";
 export { DEFAULT_PARAMS, withDefaults, paramsKey } from "./params";
 export type * from "./types";

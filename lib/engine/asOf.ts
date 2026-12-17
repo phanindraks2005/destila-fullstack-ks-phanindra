@@ -101,7 +101,11 @@ export interface Snapshot {
   openPoLines: OpenPoLine[];
   pendingQc: PendingQcReceipt[];
   /** Latest inventory snapshot used, and how many reserved rows it was missing. */
-  stockInfo: { snapshotDate: string | null; recoveredMissingRows: number; surplusRows: number };
+  /**
+   * Latest inventory snapshot used, how many reserved rows it was missing, and the parts
+   * assumed freely available because no snapshot existed yet (see D-025).
+   */
+  stockInfo: { snapshotDate: string | null; recoveredMissingRows: number; surplusRows: number; assumedConsumables: string[] };
   /** Usual vendor / buyer of each part (most recent PO / most frequent buyer). */
   usualVendor: Map<string, string>;
   usualBuyer: Map<string, string>;
@@ -113,6 +117,8 @@ export interface Snapshot {
 }
 
 const key = (a: string, b: string) => `${a}|${b}`;
+/** Stock level used for parts assumed freely available. */
+export const UNLIMITED = 1e12;
 
 /** Pick the plan version that counts for each month: the final one, else the latest draft. */
 export function operativeVersions(plan: EngineData["productionPlan"]): Map<string, { version: string; status: "final" | "draft" }> {
@@ -299,6 +305,20 @@ export function buildSnapshot(data: EngineData, asOf: string, month: string, par
     if (s.soId === null) freeStock.set(s.rmCode, (freeStock.get(s.rmCode) ?? 0) + s.qtyUsable);
     else snapReserved.set(key(s.soId, s.rmCode), s.qtyUsable);
   }
+  // No snapshot yet (before 5 Oct in this data): free stock is unknown. Parts of approved
+  // BOMs that were never bought on any PO known by the date are bulk consumables (screws,
+  // labels, manuals...) issued from a free pool that is replenished outside POs. Treat
+  // them as available rather than as zero. On every later date the snapshot decides.
+  const assumedConsumables: string[] = [];
+  if (!snapDate) {
+    const purchased = new Set(data.purchaseOrderLines.filter((l) => poById.has(l.poId)).map((l) => l.rmCode));
+    const approvedParts = new Set(data.bom.filter((b) => !pendingBomFgs.has(b.fgCode)).map((b) => b.rmCode));
+    for (const rm of [...approvedParts].sort()) {
+      if (purchased.has(rm)) continue;
+      freeStock.set(rm, UNLIMITED);
+      assumedConsumables.push(rm);
+    }
+  }
   const ledgerNow = ledgerAt(asOfDay);
   const ledgerAtSnap = snapDate ? (toDay(snapDate) === asOfDay ? ledgerNow : ledgerAt(toDay(snapDate))) : new Map<string, number>();
   let recoveredMissingRows = 0;
@@ -348,7 +368,7 @@ export function buildSnapshot(data: EngineData, asOf: string, month: string, par
     freeStock,
     openPoLines,
     pendingQc,
-    stockInfo: { snapshotDate: snapDate, recoveredMissingRows, surplusRows },
+    stockInfo: { snapshotDate: snapDate, recoveredMissingRows, surplusRows, assumedConsumables },
     usualVendor,
     usualBuyer,
     names: { product, vendor, person, customer },

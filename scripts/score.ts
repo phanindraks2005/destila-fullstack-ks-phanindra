@@ -1,14 +1,16 @@
 /**
- * npm run score -- --asOf 2026-12-15 --month 2026-12 [--runs 500] [--source db|csv] [--top 10]
+ * npm run score -- --asOf 2026-12-15 --month 2026-12 [--runs 500] [--source db|csv] [--top 10] [--single]
  *
  * Prints the month's Plan Readiness Score, its P10-P90 range, the value-weighted score
- * and the top chase actions. If the month is already over in the data (the back-test),
- * it also prints what was actually built, measured the same way.
+ * and the greedy action plan (cumulative score after each action). --single prints the
+ * single-action ranking instead. If outcomes for the month exist in the data (a back-test),
+ * it also prints predicted vs actual, measured the same way (docs/03_BACKTEST.md).
  *
  * --source csv runs straight from ./data with the Phase 1 cleaning rules (no database).
  */
 import { resolve } from "node:path";
-import { prepare, scoreOf, chaseList } from "../lib/engine";
+import { prepare, scoreOf, chaseList, chasePlan } from "../lib/engine";
+import { backtest, dataEnd as dataEndOf } from "../lib/engine/backtest";
 import type { EngineData, ScoreNode } from "../lib/engine/types";
 import { isIsoDate, isIsoMonth, monthEndDay, toDay } from "../lib/engine/dates";
 
@@ -59,7 +61,9 @@ async function main() {
   const prep = prepare(data, asOf, month, { runs });
   const result = scoreOf(prep);
   const t1 = performance.now();
-  const actions = chaseList(prep, top);
+  const single = process.argv.includes("--single");
+  const plan = single ? null : chasePlan(prep, top);
+  const actions = single ? chaseList(prep, top) : [];
   const t2 = performance.now();
 
   console.log(`\nPlan Readiness - ${month}, as of ${asOf}  (plan "${result.planVersion}", ${result.runs} runs, seed ${result.seed})\n`);
@@ -68,28 +72,49 @@ async function main() {
   console.log("\nNotes:");
   for (const n of result.notes) console.log(`  - ${n}`);
 
-  console.log(`\nTop ${actions.length} chase actions (gain = extra units on time this month if done):`);
-  for (const a of actions) {
-    console.log(`  ${String(a.rank).padStart(2)}. ${a.title}`);
-    console.log(`      owner ${a.ownerName} (${a.ownerRole}) | +${a.gainUnits.toFixed(0)} units, +${crore(a.gainValue)} | needed by ${a.neededBy}, act by ${a.actBy} | orders ${a.ordersAffected.join(", ")}`);
-    console.log(`      ${a.reason}`);
+  if (plan) {
+    console.log(`\nAction plan: do them in order. Each gain is measured with the actions above it already done.`);
+    console.log(`  Today: ${pct(plan.start.score)} (${n0(plan.start.units)} units)`);
+    for (const a of plan.steps) {
+      console.log(`  ${String(a.rank).padStart(2)}. ${a.title}`);
+      console.log(`      owner ${a.ownerName} (${a.ownerRole}) | +${a.gainUnits.toFixed(0)} units, +${crore(a.gainValue)} (alone: +${a.singleGainUnits.toFixed(0)}) | after 1-${a.rank}: ${pct(a.cumulativeScore)} | needed by ${a.neededBy}, act by ${a.actBy}`);
+      console.log(`      ${a.reason}`);
+    }
+    if (plan.steps.length) {
+      const last = plan.steps[plan.steps.length - 1];
+      console.log(`  => Do actions 1-${last.rank}: ${month} goes from ${pct(plan.start.score)} to ${pct(last.cumulativeScore)} (+${n0(last.cumulativeUnits - plan.start.units)} units, +${crore(last.cumulativeValue - plan.start.value)}).`);
+    }
+    if (plan.protect.length) {
+      console.log(`\n  Already assumed in the score (POs to raise today; units lost if not):`);
+      for (const a of plan.protect.slice(0, 5)) console.log(`    - ${a.title}: ${a.gainUnits.toFixed(0)} units at risk | owner ${a.ownerName}`);
+    }
+  } else {
+    console.log(`\nTop ${actions.length} actions, each on its own (gains overlap: do not add them up):`);
+    for (const a of actions) {
+      console.log(`  ${String(a.rank).padStart(2)}. ${a.title}`);
+      console.log(`      owner ${a.ownerName} (${a.ownerRole}) | +${a.gainUnits.toFixed(0)} units, +${crore(a.gainValue)} | needed by ${a.neededBy}, act by ${a.actBy}`);
+      console.log(`      ${a.reason}`);
+    }
   }
 
-  // Back-test view: if the month has ended in the data, show what really happened.
-  const dataEnd = data.productionActuals.reduce((m, a) => (a.buildDate > m ? a.buildDate : m), "");
-  if (toDay(dataEnd) >= monthEndDay(month) && toDay(asOf) <= monthEndDay(month)) {
-    const truth = scoreOf(prepare(data, "2026-12-15", month, { runs: 1 }));
-    const planned = truth.tree.plannedUnits;
-    const builtAll = data.productionActuals.filter((a) => a.buildDate.startsWith(month));
-    const filed = builtAll.reduce((s, a) => s + a.builtQty, 0);
-    const deduped = builtAll.filter((a) => !a.suspectedDuplicate).reduce((s, a) => s + a.builtQty, 0);
-    console.log(`\nWhat actually happened in ${month} (known after the month):`);
-    console.log(`  Built on time against plan lines: ${n0(truth.tree.builtOnTime)} / ${n0(planned)} = ${pct(truth.tree.builtOnTime / planned)}   <- same measure as the score`);
-    console.log(`  Built in the month for plan lines: ${n0(truth.tree.expectedByMonthEnd)} / ${n0(planned)} = ${pct(truth.tree.expectedByMonthEnd / planned)}`);
-    console.log(`  All builds dated in the month: ${n0(filed)} as filed (${pct(filed / planned)}), ${n0(deduped)} without suspected duplicates (${pct(deduped / planned)})`);
-    console.log(`  Score as of ${asOf}: ${pct(result.tree.score)} on time, ${pct(result.tree.expectedByMonthEnd / result.tree.plannedUnits)} by month end. Gap reported, not tuned (Phase 3).`);
+  // Back-test view: outcomes for this month exist in the data.
+  const end = dataEndOf(data);
+  if (toDay(asOf) < toDay(end) && toDay(asOf) <= monthEndDay(month)) {
+    const complete = toDay(end) > monthEndDay(month);
+    const bt = backtest(data, asOf, month, { runs }, { linesBefore: complete ? undefined : end });
+    const P = bt.planned;
+    console.log(`\nBack-test: what really happened${complete ? "" : ` (lines dated before ${end} only: the month is not over)`}`);
+    console.log(`  On time per plan line (the score): predicted ${pct(bt.predicted / P)} [${pct(bt.range.p10 / P)} - ${pct(bt.range.p90 / P)}], actual ${pct(bt.actual / P)} (${n0(bt.actual)} of ${n0(P)})`);
+    if (complete) {
+      const all = data.productionActuals.filter((a) => a.buildDate.startsWith(month));
+      const filed = all.reduce((s, a) => s + a.builtQty, 0);
+      const deduped = all.filter((a) => !a.suspectedDuplicate).reduce((s, a) => s + a.builtQty, 0);
+      console.log(`  By month end, this month's lines: predicted ${pct(bt.predictedByMonthEnd / P)}, actual ${pct(bt.actualInMonth / P)}`);
+      console.log(`  All builds dated in the month: ${n0(filed)} as filed (${pct(filed / P)}), ${n0(deduped)} without suspected duplicates (${pct(deduped / P)})`);
+    }
+    console.log(`  Full tables: npm run backtest (docs/03_BACKTEST.md)`);
   }
-  console.log(`\nTiming: prepare ${prep.timing.prepare.toFixed(0)} ms, simulate ${prep.timing.simulate.toFixed(0)} ms, score total ${(t1 - t0).toFixed(0)} ms, chase list ${(t2 - t1).toFixed(0)} ms`);
+  console.log(`\nTiming: prepare ${prep.timing.prepare.toFixed(0)} ms, simulate ${prep.timing.simulate.toFixed(0)} ms, score total ${(t1 - t0).toFixed(0)} ms, ${plan ? `action plan ${plan.timingMs.toFixed(0)} ms (${plan.candidatesEvaluated} re-runs)` : `chase list ${(t2 - t1).toFixed(0)} ms`}`);
 }
 
 main().catch((err) => {

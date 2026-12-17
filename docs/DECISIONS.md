@@ -218,3 +218,85 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** `zod` was already in the tree through other packages, and a hand-written validator for the what-if union would be longer and weaker. `server-only` is Next.js's own guard.
 - **Alternatives:** Hand-written validation.
 - **Impact:** Bad input returns 400 with the field that failed. A month with no plan returns 404.
+
+---
+
+# Phase 3: back-test and calibration
+
+## D-025 · With no inventory snapshot yet, never-purchased parts count as bulk consumables
+
+- **Decision:** If no inventory snapshot exists before the as-of date (only before 5 Oct), parts in approved BOMs that are **never** on a known PO count as available without limit. That is 10 parts: screws, labels, manuals, poly bags, tape, LED, duct, oil, knob and cord. Once a snapshot exists, it decides, as before (D-003).
+- **Why:** As of 1 Oct the engine had zero free stock, because there is no snapshot. Every chimney then waited on screws nobody ever orders, and October scored **2.0%** against **35.5%** actually built. These parts are in every later snapshot in bulk and never on a PO, so the factory stocks them in bulk. Two never-bought parts (RM-GLS-90CV, RM-BUR-BR) are left out: only the pending-BOM products CH-90-BC and HB-4B-BR use them.
+- **Alternatives:** Use the first snapshot (5 Oct) for 1 Oct: that leaks the future. Skip October: then there is no clean training month.
+- **Impact:** October baseline 2.0% → 40.9%. No effect on any date from 5 Oct on. A fixture test covers both cases. The note under the score names the assumed parts.
+
+## D-026 · A learned build lag between "parts usable" and the build (candidate a)
+
+- **Decision:** A line is on time only if its last part is usable `lag` days before its date. The lag is sampled per line and run from past builds whose parts were late (the line was built as soon as it could be): days from "last part passed QC" to the build. It needs at least 10 such builds before the as-of date; otherwise the prior is 1 day.
+- **Why:** Phase 2 assumed a same-day build when parts pass QC. That was 4.6–5.4 pp optimistic. The data: 150 late-parts builds to 15 Dec, lag 1 day × 87, 2 × 55, 3 × 8 (never 0). In October alone it was 1 day for all 22.
+  - **A fixed 3-day lag fitted October best** (35.5% vs 35.5%, line error 16.8%). **Rejected:** that is choosing a number to fit the training month, while the data says 1 day.
+- **Alternatives:** A fixed lag (a knob is kept, `buildLagDays: n`); no lag (Phase 2).
+- **Impact:** −1.0 pp in October. With the rate (D-027): 1 Dec lag values {1, 2, 3}, 15 Dec as well.
+
+## D-027 · A learned on-time rate, applied as a whole-line slip (supersedes D-022)
+
+- **Decision:** `executionFactor` is now an **on-time rate learned** from past builds whose parts were usable at least `lag` days before the line's date: the share of their units built by the line's date. In each run a simulated line makes its date with that probability, or slips as a whole. A slipped line still counts by month end. It needs at least 10 builds; otherwise the prior is 0.94. Supersedes D-022 (a fixed 1.0 multiplier).
+- **Why:** Even with parts in time, the factory misses dates: October 94.3% (64 builds), 1 Dec 94.6%, 15 Dec 93.1%. That is a real number a planner recognises ("1 line in 15 slips even with parts").
+  - **Whole-line, not scaled:** real lines are mostly all-or-nothing on time (135 of 154 in October; 186 of 208 in November).
+  - **A flat factor that scales every line** (candidate c as worded) fits the October total at 0.87 (+0.1 pp). But it worsens the line error (19.1% vs 18.3%) and puts 32% of lines outside their own P10–P90. **Rejected;** kept as `slipMode: "scale"` only to reproduce the table.
+  - A factor of 0.87 has no meaning a planner can check. 0.94 is measured.
+- **Alternatives:** A per-family rate: too few builds per family before November (about 20 each).
+- **Impact:** With D-026, October +5.4 → +2.0 pp; November (test) +4.6 → +1.4 pp; 1–14 Dec (test) +3.5 → +0.7 pp. 15 Dec: 26.2% → 24.6%.
+
+## D-028 · Daily capacity per product family: rejected (candidate b)
+
+- **Decision:** No capacity limit in the engine. The back-test harness keeps it (`capacityQuantile`) to reproduce the comparison.
+- **Why:** On October, with capacity learned from October itself (the most flattering case):
+  - typical day (p50: IC 100, HB 150, CH 170 units) → 27.7% vs 35.5% (−7.8 pp);
+  - p75 → −1.0 pp, but the worst line error of all (20.8%, vs 18.3% with no fix) and 86% coverage;
+  - p90 → +3.0 pp; peak → no effect.
+  - The factory's busiest days (CH 1,190, all products 1,490 units) are **above** its busiest plan days (1,100). Output is low on most days because parts are missing, not because the lines are full. A cap would count the parts shortage twice.
+- **Alternatives:** A cap by plan order with carry-over to later days. Same problem: there is no sign of a binding ceiling.
+- **Impact:** None in the engine; the numbers are in 03_BACKTEST.md.
+
+## D-029 · "Chase supplier" = the supplier ships now, at its own fastest learned speed (supersedes D-019's 2 days)
+
+- **Decision:** A chased PO reaches GRN on max(promised, today + **fast lead**), then goes through QC. Fast lead = the p10 of that supplier's order-to-GRN times: Kaplan-Meier with open POs, shrunk toward its lane (k = 20). It is learned from POs before the as-of date. The reason says "If {supplier} ships now, it can be at the gate by about {date}".
+- **Why:** "Today + 2 days for any supplier" is impossible for imports. The data has no dispatch date, so the fastest real deliveries are the best evidence of "goods ready, sent at once". To 15 Dec:
+  - **domestic lane:** raw p10 3 days, learned **4**;
+  - **import lane:** raw p10 6 days, learned **7**.
+  - Gate → GRN alone is 2 days at the median for both lanes, so 2 days was only the paperwork.
+  - **Pushback:** imports are not as slow as the brief suggests. 10% of import orders reach GRN within 6 days of the order, so these suppliers likely ship from Indian stock.
+- **Alternatives:** A fixed transit per lane (no per-supplier evidence); p5 (too few fast orders per supplier to be stable); quoted lead (median 3 days for both lanes, i.e. not a real promise).
+- **Impact:** Phase 2's #2 action (Eastline Glass PO-4858, import, +616 units) is gone: 7 days cannot meet its 17 Dec need. Patel PO-4804 drops from +566 to +244 units, because 4 days barely meets 18 Dec. "Act by" dates move earlier (most are today), because the supplier needs its own lead time, not 2 days.
+
+## D-030 · The action plan is greedy and additive (supersedes D-019's single-action default)
+
+- **Decision:** The default chase output is a **plan**.
+  - Pick the best action, apply it, re-simulate, then pick the next best given that one is done, ten times.
+  - Each step reports its gain given the steps above it, its gain alone, and the cumulative score.
+  - Cumulative = today's expected units + the gains above, exactly.
+  - The single-action list is still available (`mode=single`, `--single`).
+  - **"Raise PO" actions are not plan steps.** The score already assumes those POs are raised today (D-013), so their "gain" is what is lost if nobody raises them. They are listed apart as "already assumed in the score".
+- **Why:** Single gains overlap: two parts of the same order each claim the same units. The brief wants "do actions 1–5 and December goes from X to Y".
+  - **Speed:** common random numbers make every difference exact, not noise. Only orders changed by the last step are re-run; other candidates' results are cached. 68 re-runs in 1.3–2.5 s on 15 Dec, vs 1.5 s for the single list.
+  - The plan stops early when no action gains half a unit.
+- **Alternatives:** Exhaustive search over sets: 60^10 combinations. Single list with a warning: Phase 2's answer, not usable as a plan.
+- **Impact:** 15 Dec: 24.6% → **31.9%** with 10 actions (+1,800 units). Step 5 (Shakti PO-4855) is worth 27 units alone but 143 after steps 1–4: it was the second-binding part.
+
+## D-031 · Train on October, test on November and 1–14 December; nothing tuned on test months
+
+- **Decision:**
+  - October (as of 1 Oct) is the only month used to choose the method and the priors.
+  - November (as of 1 Nov) and 1–14 Dec (as of 1 Dec, only lines dated before 15 Dec, the last day with outcomes) were run once with the chosen method and no further change.
+  - Everything is learned from data before each as-of date, so the same code works for any date.
+- **Why:** The brief: never tune on the test month. There are no builds before 5 Oct, so on 1 Oct nothing can be learned. The priors (lag 1, rate 0.94) are therefore October's own learned values, and October is in-sample by construction. November and December learn their own values from earlier builds (Nov 1: 86 builds, rate 94.3%; Dec 1: 256 builds, 94.6%).
+- **Alternatives:** Cross-validate over all months: only two full months exist. Use November to choose: that leaves only half a month to test.
+- **Impact:** The reported November and December errors (+1.4 pp, +0.7 pp) are honest out-of-sample numbers. The October error (+2.0 pp) is not.
+
+## D-032 · The on-time rate does not touch the month-end measure
+
+- **Decision:** The learned rate removes units from "on time" only. A slipped line is still built by month end if parts allow. The build lag applies to both measures.
+- **Why:** Slips in the data are 1–2 days (of 175 builds with parts in time, 15 slipped: 11 by 1 day, 4 by 2 days). Removing them from the month too would double-count.
+- **Alternatives:** Apply the factor to both (the Phase 2 hook did).
+- **Impact:** November by month end: 52.0% predicted vs 52.8% actual.

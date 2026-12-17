@@ -24,6 +24,7 @@
  */
 import type { EngineParams } from "./types";
 import type { Behaviour } from "./suppliers";
+import type { Execution } from "./execution";
 import { computeNoPoNeeds, type NoPoNeed, type OpenPoLine, type PendingQcReceipt, type PlanLineState, type Snapshot } from "./asOf";
 import { sampleAtLeast } from "./dist";
 import { correlatedUniform, hash32, normal, streamFor } from "./rng";
@@ -78,6 +79,8 @@ export interface SimContext {
   s: Snapshot;
   b: Behaviour;
   p: EngineParams;
+  /** Build lag and on-time rate (learned from past builds or priors). */
+  exec: Execution;
   soIds: string[];
   linesBySo: Map<string, PlanLineState[]>;
   openBySo: Map<string, OpenPoLine[]>;
@@ -86,9 +89,9 @@ export interface SimContext {
 
 const BOM_BLOCK = "BOM";
 // Salts give every purpose of an item its own random stream (common random numbers).
-const SALT = { approval: 0x1a2b3c, delay: 0x2b3c4d, split: 0x3c4d5e, qc: 0x4d5e6f, reject: 0x5e6f70, nopo: 0x6f7081 };
+const SALT = { approval: 0x1a2b3c, delay: 0x2b3c4d, split: 0x3c4d5e, qc: 0x4d5e6f, reject: 0x5e6f70, nopo: 0x6f7081, lag: 0x708192, slip: 0x8192a3 };
 
-export function makeContext(s: Snapshot, b: Behaviour, p: EngineParams): SimContext {
+export function makeContext(s: Snapshot, b: Behaviour, p: EngineParams, exec: Execution): SimContext {
   const group = <T extends { soId: string }>(xs: T[]) => {
     const m = new Map<string, T[]>();
     for (const x of xs) {
@@ -102,6 +105,7 @@ export function makeContext(s: Snapshot, b: Behaviour, p: EngineParams): SimCont
     s,
     b,
     p,
+    exec,
     soIds: [...linesBySo.keys()].sort(),
     linesBySo,
     openBySo: group(s.openPoLines),
@@ -145,14 +149,25 @@ export function simulateOrder(ctx: SimContext, sc: Scenario, soId: string, needs
   const byMonthEnd = scoredPos.map(() => new Float64Array(R));
   const binding = scoredPos.map(() => new Map<string, number>());
   const monthOver = asOf > s.monthEndDay;
+  const lagValues = ctx.exec.lagValues;
+  const rate = ctx.exec.onTimeRate;
+  const scale = p.slipMode === "scale";
+  const lagOf = new Int32Array(lines.length);
+  const slips = new Uint8Array(lines.length);
 
   const h = (id: string) => hash32(id);
+  const lineH = lines.map((l) => h(l.planLineId));
   const openH = open.map((o) => ({ line: h(o.poLineId), po: h(o.poId) }));
   const pendH = pending.map((r) => h(r.receiptId));
   const needH = needs.map((n) => h(`${n.soId}|${n.rmCode}`));
   const reserved = s.stock.get(soId) ?? new Map<string, number>();
 
   for (let run = 0; run < R; run++) {
+    // Execution for this future: each line's build lag, and whether it slips past its date.
+    for (let li = 0; li < lines.length; li++) {
+      lagOf[li] = lagValues.length === 1 ? lagValues[0] : lagValues[Math.floor(streamFor(p.seed, run, lineH[li] ^ SALT.lag)() * lagValues.length)];
+      slips[li] = !scale && rate < 1 && streamFor(p.seed, run, lineH[li] ^ SALT.slip)() >= rate ? 1 : 0;
+    }
     const arrivals = new Map<string, Delivery[]>();
     const add = (rm: string, day: number, qty: number) => {
       if (qty <= 0) return;
@@ -238,18 +253,19 @@ export function simulateOrder(ctx: SimContext, sc: Scenario, soId: string, needs
     for (const list of arrivals.values()) list.sort((a, c) => a.day - c.day);
 
     // ----- allocate: pass 1 = on time (by each line's build date) ----------------------
-    allocate(lines, s, sc, reserved, arrivals, (l) => Math.max(l.buildDay, asOf), (li, units, short) => {
+    // Parts must be usable `lag` days before the build date; past-due lines take what is here now.
+    allocate(lines, s, sc, reserved, arrivals, (l, li) => (l.buildDay >= asOf ? l.buildDay - lagOf[li] : asOf), (li, units, short) => {
       const k = posOf[li];
       if (k < 0) return;
       const l = lines[li];
-      if (l.buildDay >= asOf) onTime[k][run] = units * p.executionFactor;
+      if (l.buildDay >= asOf) onTime[k][run] = scale ? units * rate : slips[li] ? 0 : units;
       if (short && l.buildDay >= asOf) binding[k].set(short, (binding[k].get(short) ?? 0) + 1);
     });
     // ----- pass 2 = by month end (for the back-test comparison) ------------------------
     if (!monthOver) {
-      allocate(lines, s, sc, reserved, arrivals, () => s.monthEndDay, (li, units) => {
+      allocate(lines, s, sc, reserved, arrivals, (_l, li) => s.monthEndDay - lagOf[li], (li, units) => {
         const k = posOf[li];
-        if (k >= 0) byMonthEnd[k][run] = units * p.executionFactor;
+        if (k >= 0) byMonthEnd[k][run] = units;
       });
     }
   }
@@ -268,7 +284,7 @@ export function allocate(
   sc: Scenario,
   reserved: ReadonlyMap<string, number>,
   arrivals: ReadonlyMap<string, Delivery[]>,
-  cutoff: (l: PlanLineState) => number,
+  cutoff: (l: PlanLineState, lineIndex: number) => number,
   emit: (lineIndex: number, units: number, limitingPart: string | null) => void,
 ): void {
   const avail = new Map(reserved);
@@ -285,7 +301,7 @@ export function allocate(
       continue;
     }
     const parts = s.bomByFg.get(l.fgCode) ?? [];
-    const until = cutoff(l);
+    const until = cutoff(l, li);
     let canBuild = Infinity;
     let limiting: string | null = null;
     for (const part of parts) {

@@ -1,5 +1,48 @@
 # Changelog
 
+## Phase 3: back-test, calibration, realistic action plan (no screens yet)
+
+**New: a back-test.**
+- The engine was run as if it were 1 Oct, 1 Nov and 1 Dec, seeing only what was known then. Its answers were compared with what the factory really built.
+- `npm run backtest` prints every table, the same every time. The write-up is [03_BACKTEST.md](03_BACKTEST.md).
+
+**Changed: the score now knows the factory is not instant.**
+- Phase 2 assumed a line was built the same day its last part passed quality check. That was about 5 points too optimistic.
+- Now the engine learns two things from past builds:
+  - **a build lag:** the factory builds 1–3 days after parts are ready, usually 1;
+  - **an on-time rate:** even with all parts in time, about 1 line in 15 misses its date.
+- Both are learned only from builds before the date being scored. They were chosen on October and then tested, unchanged, on November and early December:
+
+  | Month | Before | After | Actually built on time |
+  | --- | ---: | ---: | ---: |
+  | November | 39.1% | **35.9%** | 34.4% |
+  | 1–14 December | 28.4% | **25.7%** | 25.0% |
+
+- December as of 15 Dec is now **24.6%** (P10–P90 23.1%–26.6%), down from 26.2%.
+- Two other ideas were tried and dropped, with numbers in 03_BACKTEST.md:
+  - a daily capacity cap: the factory's best days are bigger than its biggest plan days;
+  - a flat factor on every line: it fit the total but made the ranges wrong.
+
+**Fixed: the very first days of data.** Before the first stock count (5 Oct), screws, labels, manuals and other parts nobody ever orders on a PO now count as in stock. Without this, October scored 2%.
+
+**Changed: "chase supplier" is realistic.**
+- Phase 2 assumed any supplier could deliver 2 days after a call.
+- Now it is "if the supplier ships now": the supplier's own fastest real delivery time, learned from its past orders. That is about 4 days for domestic and 7 for import suppliers.
+- An import order needed in 2 days no longer appears as an action.
+
+**New: an action plan that adds up.**
+- The chase list is now a plan: action 2 is chosen and measured *after* action 1 is done, and so on.
+- Each step shows the score after it, e.g. *"Do actions 1–10: December goes from 24.6% to 31.9%."*
+- Each action's gain on its own is still shown, and `mode=single` gives the old ranking.
+- POs that the score already assumes will be raised today are listed apart, as "already assumed in the score".
+
+**Changed: API and command line.**
+- `GET /api/chase` returns the plan by default (`mode=single` for the old list).
+- `GET /api/score` reports the learned build lag and on-time rate.
+- `npm run score` prints the plan, and for a past month, predicted vs actual.
+
+**Tests:** 72 (was 55). New: build lag, on-time slips, learning from past builds only, the first-days stock rule, the "ships now" time per lane, and the plan's totals adding up. The back-test numbers are checked against the fixed seed.
+
 ## Phase 2: score engine (no screens yet)
 
 **New: the score.**

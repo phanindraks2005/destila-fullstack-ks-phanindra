@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { cleanAll } from "@/lib/data/clean";
 import { readAllTables } from "@/lib/data/load";
 import { engineDataFromClean } from "@/lib/data/engine-input";
-import { chaseList, prepare, scoreOf } from "@/lib/engine";
+import { chaseList, chasePlan, prepare, scoreOf } from "@/lib/engine";
+import { backtest } from "@/lib/engine/backtest";
 import type { ScoreNode } from "@/lib/engine/types";
 
 const DATA_DIR = "data";
@@ -22,7 +23,7 @@ describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("engine on the real data", ()
     expect(r.tree.plannedUnits + r.excluded[0].plannedUnits).toBe(25_250);
     expect(r.excluded[0].plannedUnits).toBe(300);
     expect(r.tree.unknownValueUnits).toBe(800); // SO-128 CH-60-BB
-    expect(r.tree.score).toBeCloseTo(0.262, 2);
+    expect(r.tree.score).toBeCloseTo(0.246, 2); // 26.2% before the Phase 3 calibration
     expect(r.tree.scoreRange.p10).toBeLessThanOrEqual(r.tree.score);
     expect(r.tree.scoreRange.p90).toBeGreaterThanOrEqual(r.tree.score);
   });
@@ -52,5 +53,33 @@ describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("engine on the real data", ()
       expect(a.gainUnits).toBeGreaterThan(0);
       expect(a.ownerName).not.toBe("Unassigned");
     }
+  });
+
+  it("back-test numbers are reproducible with the fixed seed (docs/03_BACKTEST.md)", () => {
+    const nov = backtest(data, "2026-11-01", "2026-11");
+    expect(backtest(data, "2026-11-01", "2026-11").predicted).toBe(nov.predicted);
+    expect(nov.planned).toBe(21_800);
+    expect(nov.actual).toBe(7_510);
+    expect(nov.predicted / nov.planned).toBeCloseTo(0.359, 3);
+    expect(nov.execution.lagDays).toBe(1);
+    const oct = backtest(data, "2026-10-01", "2026-10");
+    expect(oct.actual).toBe(6_050);
+    expect(oct.predicted / oct.planned).toBeCloseTo(0.375, 3);
+    const dec = backtest(data, "2026-12-01", "2026-12", {}, { linesBefore: "2026-12-15" });
+    expect(dec.planned).toBe(10_650);
+    expect(dec.predicted / dec.planned).toBeCloseTo(0.257, 3);
+    const before = backtest(data, "2026-11-01", "2026-11", { buildLagDays: 0, executionFactor: 1 });
+    expect(before.predicted / before.planned).toBeCloseTo(0.391, 3);
+  });
+
+  it("the December action plan adds up", () => {
+    const plan = chasePlan(dec);
+    expect(plan.steps.length).toBe(10);
+    let units = plan.start.units;
+    for (const s of plan.steps) {
+      units += s.gainUnits;
+      expect(s.cumulativeUnits).toBeCloseTo(units, 9);
+    }
+    expect(plan.start.score).toBeCloseTo(r.tree.score, 12);
   });
 });

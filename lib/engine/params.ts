@@ -1,16 +1,26 @@
 import type { EngineParams } from "./types";
 
-/** Defaults. Every value is explained in docs/01_PARAMETERS.md. Nothing is tuned yet (Phase 3). */
+/**
+ * Defaults. Every value is explained in docs/01_PARAMETERS.md.
+ * The execution priors (lag 1 day, on-time rate 0.94) are October's learned values: the
+ * training month (docs/03_BACKTEST.md). Later dates learn their own from past builds.
+ */
 export const DEFAULT_PARAMS: EngineParams = {
   runs: 500,
   seed: 20261215,
   shrinkK: 20,
   tailMeanDays: 14,
   samePoCorrelation: "learned",
-  executionFactor: 1.0,
+  executionFactor: "learned",
+  executionFactorPrior: 0.94,
+  slipMode: "line",
+  buildLagDays: "learned",
+  buildLagPriorDays: 1,
+  capacityQuantile: null,
   countSuspectedDuplicateBuilds: true,
   assumeMissingPoRaisedToday: true,
-  chasedArrivalDays: 2,
+  chaseArrivalQuantile: 0.1,
+  chasePlanSteps: 10,
   maxChaseCandidates: 60,
 };
 

@@ -8,7 +8,9 @@ import { withDefaults } from "@/lib/engine/params";
 import type { ScoreNode } from "@/lib/engine/types";
 import { AS_OF, MONTH, base, withOrder, withPo, withStock } from "./fixture";
 
-const quiet = { assumeMissingPoRaisedToday: false, runs: 300 };
+/** Phase 2 parts logic, exactly: no build lag, no slips (execution is tested in calibration.test.ts). */
+const PARTS_ONLY = { buildLagDays: 0, executionFactor: 1 } as const;
+const quiet = { ...PARTS_ONLY, assumeMissingPoRaisedToday: false, runs: 300 };
 
 describe("min over parts", () => {
   it("builds the number of units the scarcest part allows", () => {
@@ -134,8 +136,8 @@ describe("as-of filtering", () => {
   });
 
   it("gives exactly the same score with or without the future rows", () => {
-    const a = scoreOf(prepare(known, AS_OF, MONTH));
-    const b = scoreOf(prepare(future, AS_OF, MONTH));
+    const a = scoreOf(prepare(known, AS_OF, MONTH, PARTS_ONLY));
+    const b = scoreOf(prepare(future, AS_OF, MONTH, PARTS_ONLY));
     expect(b.tree).toEqual(a.tree);
     expect(b.lines).toEqual(a.lines);
   });
@@ -149,7 +151,7 @@ describe("totals add up", () => {
   d = withPo(d, "PO-1", "SO-1", [{ rm: "RM-A", qty: 60, promised: "2026-12-17" }, { rm: "RM-B", qty: 120, promised: "2026-12-17" }]);
   d = withPo(d, "PO-2", "SO-2", [{ rm: "RM-C", qty: 80, promised: "2026-12-20" }]);
   d = withStock(withStock(d, "SO-3", "RM-A", 25), "SO-3", "RM-B", 30);
-  const r = scoreOf(prepare(d, AS_OF, MONTH));
+  const r = scoreOf(prepare(d, AS_OF, MONTH, PARTS_ONLY));
 
   const check = (n: ScoreNode) => {
     if (!n.children?.length) return;
@@ -226,9 +228,9 @@ describe("determinism", () => {
   d = withPo(d, "PO-1", "SO-1", [{ rm: "RM-A", qty: 100, promised: "2026-12-18" }, { rm: "RM-B", qty: 200, promised: "2026-12-19" }]);
 
   it("same data + same seed = same answer; another seed = a different sample", () => {
-    const a = scoreOf(prepare(d, AS_OF, MONTH));
-    const b = scoreOf(prepare(d, AS_OF, MONTH));
-    const c = scoreOf(prepare(d, AS_OF, MONTH, { seed: 1 }));
+    const a = scoreOf(prepare(d, AS_OF, MONTH, PARTS_ONLY));
+    const b = scoreOf(prepare(d, AS_OF, MONTH, PARTS_ONLY));
+    const c = scoreOf(prepare(d, AS_OF, MONTH, { ...PARTS_ONLY, seed: 1 }));
     expect(b.tree).toEqual(a.tree);
     expect(c.tree.expectedUnits).not.toBe(a.tree.expectedUnits);
     expect(Math.abs(c.tree.expectedUnits - a.tree.expectedUnits)).toBeLessThan(10);
@@ -238,7 +240,7 @@ describe("determinism", () => {
 describe("chase list and what-if", () => {
   let d = withOrder(base(), "SO-1", "FG2", 800, [{ id: "Q1", date: "2026-12-24", qty: 50 }]);
   d = withPo(d, "PO-9", "SO-1", [{ rm: "RM-C", qty: 50, promised: "2026-12-16" }], { createdAt: "2026-12-08", approvedAt: null });
-  const prep = prepare(d, AS_OF, MONTH);
+  const prep = prepare(d, AS_OF, MONTH, PARTS_ONLY);
 
   it("ranks approving a stuck PO, owned by the purchase head, with its gain", () => {
     const actions = chaseList(prep);
@@ -267,7 +269,7 @@ describe("chase list and what-if", () => {
 
   it("a pending BOM blocks the product and suggests approving it", () => {
     const blocked = { ...d, bom: d.bom.map((b) => (b.fgCode === "FG2" ? { ...b, bomStatus: "pending" as const } : b)) };
-    const p = prepare(withStock(blocked, "SO-1", "RM-C", 50), AS_OF, MONTH);
+    const p = prepare(withStock(blocked, "SO-1", "RM-C", 50), AS_OF, MONTH, PARTS_ONLY);
     expect(scoreOf(p).lines[0].status).toBe("blocked");
     expect(scoreOf(p).tree.expectedUnits).toBe(0);
     const a = chaseList(p).find((x) => x.kind === "approve_bom")!;
