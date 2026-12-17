@@ -7,6 +7,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { PlanBar } from "@/components/app/plan-bar";
 import { ICONS, StatusBadge } from "@/components/app/status";
 import { ErrorState } from "@/components/app/states";
+import { Expandable } from "@/components/app/expandable";
 import { WhatIfInline } from "@/components/whatif/inline";
 import type { PlanLineDetail } from "@/lib/engine";
 import { api } from "@/lib/ui/api";
@@ -82,6 +83,7 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
           className="fixed inset-y-0 right-0 z-50 flex w-[min(880px,94vw)] flex-col border-l border-border bg-card shadow-2xl transition-transform duration-300 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full"
           data-testid="drill-panel"
           initialFocus={titleRef}
+          onKeyDown={wrapTab}
         >
           <div className="flex items-start gap-4 border-b border-border px-8 pb-5 pt-6">
             <div className="min-w-0 flex-1">
@@ -126,7 +128,7 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
                 {level === "day" && dayId && <DayLevel dayId={dayId} days={days} lines={lines} />}
                 {level === "order" && orderId && <OrderLevel orderId={orderId} dayId={dayId} lines={lines} />}
                 {level === "line" && state.line && (
-                  <LineLevel lineId={state.line} row={line} asOf={asOf} month={month} crumb={{ day: dayId, order: orderId }} orderLabel={orderLabel} />
+                  <LineLevel lineId={state.line} row={line} asOf={asOf} month={month} crumb={{ day: dayId, order: orderId }} orderLabel={orderLabel} pointAt={state.part} />
                 )}
                 {level === "po" && state.po && <PoLevel poId={state.po} asOf={asOf} month={month} orderLabel={orderLabel} />}
               </motion.div>
@@ -185,9 +187,9 @@ function DayLevel({ dayId, days, lines }: { dayId: string; days: DayRow[]; lines
             <span key="e" className="font-semibold">
               {units(shown[i])}
             </span>,
-            <span key="w" className="line-clamp-2 text-sm text-muted-foreground">
+            <Expandable key="w" lines={2} className="text-sm text-muted-foreground">
               {o.why ?? (shown[i] >= o.planned ? "Nothing" : "")}
-            </span>,
+            </Expandable>,
           ],
         }))}
         foot={["Day", "", units(d.planned), units(d.onTime), ""]}
@@ -248,8 +250,13 @@ function OrderLevel({ orderId, dayId, lines }: { orderId: string; dayId?: string
 // Plan line: its parts, the one holding it back, and what-if
 // ---------------------------------------------------------------------------------
 
-function LineLevel({ lineId, row, asOf, month, crumb, orderLabel }: { lineId: string; row?: LineRow; asOf: string; month: string; crumb: DrillState; orderLabel: (so: string) => string }) {
+function LineLevel({ lineId, row, asOf, month, crumb, orderLabel, pointAt }: { lineId: string; row?: LineRow; asOf: string; month: string; crumb: DrillState; orderLabel: (so: string) => string; pointAt?: string }) {
   const st = useApi(`${lineId}|${asOf}|${month}`, (signal) => api.planLine(lineId, asOf, month, signal));
+  const pointRef = useRef<HTMLTableRowElement>(null);
+  const ready = st.status === "ok";
+  useEffect(() => {
+    if (ready && pointAt) pointRef.current?.scrollIntoView({ block: "center" });
+  }, [ready, pointAt]);
   if (st.status === "loading") return <LevelSkeleton />;
   if (st.status === "error") return <ErrorState message={st.message} />;
   const { line, parts } = st.data;
@@ -320,12 +327,20 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel }: { lineId: st
               .sort((a, b) => Number(b.p.rmCode === holding) - Number(a.p.rmCode === holding) || b.p.limitingShare - a.p.limitingShare)
               .map(({ p, s }) => {
                 const isHolding = p.rmCode === holding;
+                const pointed = p.rmCode === pointAt;
                 const meta = PART_STATUS[s];
                 return (
-                  <tr key={p.rmCode} className={cn("border-b border-border/60 align-top last:border-0", isHolding && "bg-bad-soft/60")} data-holding={isHolding || undefined}>
+                  <tr
+                    key={p.rmCode}
+                    ref={pointed ? pointRef : undefined}
+                    className={cn("border-b border-border/60 align-top last:border-0", isHolding && "bg-bad-soft/60", pointed && "outline-3 -outline-offset-3 outline-now")}
+                    data-holding={isHolding || undefined}
+                    data-pointed={pointed || undefined}
+                  >
                     <td className="px-3 py-2.5">
                       <span className={cn(isHolding && "font-semibold")}>{p.name}</span>
                       {isHolding && <span className="block text-sm font-semibold text-bad">Holding it back</span>}
+                      {pointed && <span className="block text-sm font-semibold">The part from the problems inbox</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right">{units(p.neededQty)}</td>
                     <td className="px-3 py-2.5 text-right">{units(p.reservedStock + Math.min(p.freeStock, 1e9))}</td>
@@ -335,7 +350,7 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel }: { lineId: st
                       </StatusBadge>
                     </td>
                     <td className="px-3 py-2.5">
-                      {p.purchaseOrders.length ? (
+                      {p.purchaseOrders.length > 0 && (
                         <ul className="space-y-1">
                           {p.purchaseOrders.map((o) => (
                             <li key={o.poLineId}>
@@ -348,10 +363,11 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel }: { lineId: st
                             </li>
                           ))}
                         </ul>
-                      ) : p.notOrderedQty > 0 ? (
-                        <span className="text-sm text-muted-foreground">{units(p.notOrderedQty)} not on any PO</span>
+                      )}
+                      {p.notOrderedQty > 0 ? (
+                        <NotOrdered part={p} hasPo={p.purchaseOrders.length > 0} />
                       ) : (
-                        <span className="text-sm text-muted-foreground">None needed</span>
+                        p.purchaseOrders.length === 0 && <span className="text-sm text-muted-foreground">None needed</span>
                       )}
                     </td>
                   </tr>
@@ -389,6 +405,27 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel }: { lineId: st
         />
       )}
     </div>
+  );
+}
+
+/**
+ * A part nobody has ordered: say what the score assumes (a PO raised today, D-013) and when
+ * the part would then be ready, so "Not ordered" never reads as "never arrives".
+ */
+function NotOrdered({ part: p, hasPo }: { part: PlanLineDetail["parts"][number]; hasPo: boolean }) {
+  const t = p.ifOrderedToday;
+  const qty = hasPo ? `${units(p.notOrderedQty)} more not ordered.` : p.notOrderedQty < p.neededQty ? `${units(p.notOrderedQty)} not ordered.` : "Not ordered.";
+  return (
+    <p className={cn("text-sm", hasPo && "mt-1")} data-testid="not-ordered">
+      <span className="font-semibold">{qty}</span>{" "}
+      <span className="text-muted-foreground">
+        {!t
+          ? "The score assumes nothing more arrives."
+          : t.readyBy
+            ? `The score assumes it is ordered today${t.vendorName ? ` from ${t.vendorName}` : ""}: it arrives and clears quality check about ${day(t.readyBy)}.`
+            : "The score assumes it is ordered today, with a typical lead time: no supplier has supplied this part before."}
+      </span>
+    </p>
   );
 }
 
@@ -479,3 +516,26 @@ function sum<T>(xs: T[], f: (x: T) => number): number {
 }
 
 export type { PlanLineDetail };
+
+const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keep Tab inside the panel. The dialog's own trap can miss controls that appear after it
+ * opens (a "Show more" shows only once its text is measured as cut off), and Tab from the
+ * last of them then left the panel (D-042: focus never falls back to the page).
+ */
+function wrapTab(e: React.KeyboardEvent<HTMLElement>) {
+  if (e.key !== "Tab") return;
+  const els = [...e.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  if (els.length === 0) return;
+  const first = els[0];
+  const last = els[els.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || active === e.currentTarget.querySelector("h2"))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}

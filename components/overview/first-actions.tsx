@@ -28,14 +28,20 @@ export function FirstActions({ plan, view }: { plan: ChasePlan; view: View }) {
         Do these {n}: {monthName(plan.month)} goes from <span className="font-semibold">{pct(plan.start.score)}</span> to{" "}
         <span className="font-semibold">{pct(fifth.cumulativeScore)}</span>.
       </p>
+      <p className="mt-1 text-base text-muted-foreground">Each gain counts the steps above it as done, so the gains add up.</p>
       <ol className="mt-4 divide-y divide-border border-y border-border">
         {plan.steps.slice(0, n).map((s, i) => (
           <li key={s.target} className="flex items-start gap-4 py-3">
             <span className="tabular mt-0.5 w-6 shrink-0 text-lg font-semibold text-muted-foreground">{i + 1}</span>
             <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold leading-snug">{actionText(s)}</p>
+              <p className="text-base font-semibold leading-snug">
+                <Link href={`${href("/actions", view)}#step-${i + 1}`} className="underline-offset-4 hover:underline">
+                  {actionText(s)}
+                </Link>
+              </p>
               <p className="mt-0.5 text-base text-muted-foreground">
-                {s.ownerName}, {s.ownerRole.toLowerCase()}. {signedUnits(s.gainUnits)} units on time
+                {s.ownerName}, {s.ownerRole.toLowerCase()}. <span className="tabular font-semibold text-foreground">{signedUnits(s.gainUnits)}</span> units on time after the steps above
+                {Math.round(s.singleGainUnits) !== Math.round(s.gainUnits) && <> (alone: {signedUnits(s.singleGainUnits)})</>}.
               </p>
             </div>
             <UrgencyBadge action={s} asOf={plan.asOf} />

@@ -229,6 +229,11 @@ export interface ChaseAction {
   poId: string | null;
   /** The part acted on, or null (approve BOM). */
   rmCode: string | null;
+  /**
+   * About when the part would be usable if this is done today (arrival + quality check).
+   * For words only ("it would arrive about 12 Jan"); the gain comes from the simulation.
+   */
+  readyBy: string;
 }
 
 /** One step of the greedy action plan: its gain is measured with every step above it done. */
@@ -257,6 +262,11 @@ export interface ChasePlan {
    * gain shown is what is lost if they are NOT raised.
    */
   protect: ChaseAction[];
+  /**
+   * Every other action tried at step 1, with its gain on its own (may be ~0): what the plan
+   * did not pick, so the screens can say why a cause has no step (D-044). Not in any sum.
+   */
+  alternatives: ChaseAction[];
   candidatesEvaluated: number;
   timingMs: number;
 }

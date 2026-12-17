@@ -89,3 +89,30 @@ describe("greedy action plan", () => {
     expect(total).toBe(50); // both parts now arrive in time
   });
 });
+
+describe("what the plan did not pick (Phase 5, D-044)", () => {
+  // Same two-part line as above, plus an import PO that cannot land in time.
+  let d = withImportHistory(base());
+  d = withOrder(d, "SO-1", "FG1", 1000, [{ id: "L1", date: "2026-12-28", qty: 50 }]);
+  d = withPo(d, "PO-A", "SO-1", [{ rm: "RM-A", qty: 50, promised: "2026-11-01" }]);
+  d = withPo(d, "PO-B", "SO-1", [{ rm: "RM-B", qty: 100, promised: "2026-11-01" }]);
+  d = withOrder(d, "SO-I", "FG2", 500, [{ id: "I1", date: "2026-12-28", qty: 50 }]);
+  d = withPo(d, "PO-IMP", "SO-I", [{ rm: "RM-C", qty: 50, promised: "2026-11-20" }], { vendor: "V2" });
+  const p = prepare(d, AS_OF, MONTH, PARTS_ONLY);
+  const plan = chasePlan(p);
+
+  it("lists every other action tried, with its gain on its own, outside every sum", () => {
+    const imp = plan.alternatives.find((a) => a.target === "PO-IMP");
+    expect(imp).toBeDefined();
+    expect(imp!.gainUnits).toBeLessThan(0.5);
+    expect(plan.alternatives.some((a) => plan.steps.some((s) => s.target === a.target))).toBe(false);
+    // The plan's own numbers do not change.
+    expect(plan.steps.at(-1)!.cumulativeUnits).toBeCloseTo(plan.start.units + plan.steps.reduce((a, s) => a + s.gainUnits, 0), 9);
+  });
+
+  it("says when the part would be ready if acted on today", () => {
+    const imp = plan.alternatives.find((a) => a.target === "PO-IMP")!;
+    expect(imp.readyBy > imp.neededBy).toBe(true); // an import supplier: 30+ days
+    for (const s of plan.steps) expect(s.readyBy >= AS_OF).toBe(true);
+  });
+});

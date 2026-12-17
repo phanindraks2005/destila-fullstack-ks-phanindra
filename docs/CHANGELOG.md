@@ -1,5 +1,29 @@
 # Changelog
 
+## Phase 5: review fixes and the problems inbox
+
+**Fixes from the Phase 4 review:**
+- **"Already lost" is right now:** "Their day passed before they were built. 630 were built late." (it said they were not built).
+- **Same words in the cards and the plan bar:** "Built on time", "Still to build" with its split ("3,490 expected on time, 10,810 at risk"), "Already lost".
+- **Every cause in "Why it's low" has its answer:** the plan step that fixes it (linked to that step), "already assumed in the score", or why there is none. When the plan's step is for another order, the cause's own PO is named with why it is not in the plan, e.g. PO-4800 to Sunrise Glass Works would be ready about 6 Jan and is first needed on 28 Dec (D-044).
+- **Action plan rows show both gains:** "+143 units on time after the steps above" and "Alone: +27", with one line on why they differ (D-045).
+- **"Not ordered" says what the score assumes:** "The score assumes it is ordered today from Eastline Glass Co.: it arrives and clears quality check about 12 Jan."
+- **Long text is never cut off for good:** "Show more" on action reasons, cause details and "Holding it back".
+
+**New: Problems inbox** (`/inbox`), built from the company's value-chain export (518 part problems):
+- **Overview** for the CEO: "Products worth ₹34.8 crore are waiting on 518 part problems.", then who is waiting (customers), who holds it up (owners), where it is stuck (stages in process order) and how urgent (severity). Every bar filters.
+- **My work** for a buyer: pick a person; their headline ("Call Neelkanth Foam first"), **Call first** (suppliers ranked by the value they hold up, with the POs for each call) and the problems most urgent first.
+- **The list:** Customer → Order → Product → Part, expand and collapse all, sticky header, arrow keys.
+- **Filters:** customer, owner, stage, severity, supplier, root cause (multi-select with counts) and a search over order, product, part, PO and supplier. Active filters are chips with "Clear all". Everything is in the URL.
+- **Counted once:** the export repeats each product's value on every part row and each order's value on every row. Adding rows would say ₹179.7 crore at risk and ₹627.1 crore of orders; the inbox shows ₹34.8 crore and ₹49.3 crore and says why (D-046).
+- **Linked to our score:** each part links to that part in the drill-down (new `part` URL key). The screen says the inbox is the company's own export and how it differs from our score.
+
+**Data:** two `inbox_value_repeated` issues and an `inbox_value_inconsistent` check (0 found): 865 data issues (was 863).
+
+**Engine:** two output fields only (`ChaseAction.readyBy`, `ChasePlan.alternatives`). No number changed: `npm run score` gives the same 24.6% and the same 10 steps, so the back-test was not re-run.
+
+**Tests:** 94 unit tests (new: inbox model on fixtures and real data, cause answers, plan alternatives) and 34 end-to-end tests (new: 6 inbox, 5 review fixes, 2 smoke, 2 screenshots).
+
 ## Phase 4: the screens
 
 **New: six screens for the plant head**, readable on a projector. Each has one huge number and one sentence that says what it means.

@@ -213,6 +213,7 @@ export function chasePlan(prep: Prepared, steps = prep.params.chasePlanSteps): C
   const version = new Map<string, number>();
   const cache = new Map<string, { stamp: string; du: number; dv: number; sims: Map<string, OrderSim> }>();
   const singles = new Map<string, { du: number; dv: number }>();
+  const tried: Candidate[] = [];
   const done = new Set<string>();
   const stampOf = (c: Candidate) => [...c.sos].sort().map((so) => `${so}:${version.get(so) ?? 0}`).join(",");
   let evaluated = 0;
@@ -248,7 +249,10 @@ export function chasePlan(prep: Prepared, steps = prep.params.chasePlanSteps): C
         hit = { stamp, ...r };
         cache.set(c.key, hit);
       }
-      if (step === 1) singles.set(c.key, { du: hit.du, dv: hit.dv });
+      if (step === 1) {
+        singles.set(c.key, { du: hit.du, dv: hit.dv });
+        tried.push(c);
+      }
       if (!best || hit.du > best.du + 1e-9 || (Math.abs(hit.du - best.du) <= 1e-9 && c.key < best.c.key)) best = { c, du: hit.du, dv: hit.dv, sims: hit.sims };
     }
     if (!best || best.du < 0.5) break;
@@ -296,6 +300,10 @@ export function chasePlan(prep: Prepared, steps = prep.params.chasePlanSteps): C
     start: { units: tree.expectedUnits, value: tree.expectedValue, score: tree.score, valueScore: tree.valueScore },
     steps: out,
     protect,
+    alternatives: tried
+      .filter((c) => !done.has(c.key))
+      .map((c) => toAction(prep, c, singles.get(c.key)!.du, singles.get(c.key)!.dv))
+      .sort((a, c) => c.gainUnits - a.gainUnits || a.target.localeCompare(c.target)),
     candidatesEvaluated: evaluated,
     timingMs: performance.now() - t0,
   };
@@ -313,6 +321,7 @@ function toAction(prep: Prepared, c: Candidate, gainUnits: number, gainValue: nu
   let title = "";
   let leadDays = b.qcLagMedian;
   let extra = "";
+  let readyByDay: number | null = null;
   switch (c.kind) {
     case "approve_po":
       title = `Approve ${c.target} (${vendorName}, ${part})`;
@@ -324,6 +333,7 @@ function toAction(prep: Prepared, c: Candidate, gainUnits: number, gainValue: nu
       title = `Chase ${vendorName} for ${c.target} (${part})`;
       extra = ` If ${vendorName} ships now, it can be at the gate by about ${shortDate(first)} (its fastest deliveries take ${fast} day${fast === 1 ? "" : "s"} from order).`;
       leadDays += fast;
+      readyByDay = first + b.qcLagMedian;
       break;
     }
     case "clear_qc":
@@ -371,5 +381,6 @@ function toAction(prep: Prepared, c: Candidate, gainUnits: number, gainValue: nu
     vendorName: vendorName || null,
     poId: po ? c.target : null,
     rmCode: c.partCode ?? null,
+    readyBy: fromDay(readyByDay ?? s.asOfDay + leadDays),
   };
 }

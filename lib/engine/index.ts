@@ -187,6 +187,11 @@ export interface PlanLineDetail {
     /** Share of runs where this part stopped the line. */
     limitingShare: number;
     notOrderedQty: number;
+    /**
+     * For a part nobody has ordered: the score assumes a PO goes out today (D-013) to the
+     * part's usual supplier. About when it would be usable (median lead + quality check).
+     */
+    ifOrderedToday: { vendorName: string | null; leadDays: number | null; readyBy: string | null } | null;
     purchaseOrders: {
       poId: string;
       poLineId: string;
@@ -225,6 +230,7 @@ export function planLineDetail(prep: Prepared, planLineId: string): PlanLineDeta
       freeStock: s.freeStock.get(p.rmCode) ?? 0,
       limitingShare: (binding.get(p.rmCode) ?? 0) / prep.params.runs,
       notOrderedQty: prep.ec.noPo.get(`${st.soId}|${p.rmCode}`) ?? 0,
+      ifOrderedToday: ifOrderedToday(prep, st.soId, p.rmCode),
       purchaseOrders: s.openPoLines
         .filter((o) => o.soId === st.soId && o.rmCode === p.rmCode)
         .map((o) => ({
@@ -249,6 +255,15 @@ export function planLineDetail(prep: Prepared, planLineId: string): PlanLineDeta
 }
 
 const describe = (prep: Prepared, so: string, rm: string) => describePartSupply(prep.ec, so, rm);
+
+function ifOrderedToday(prep: Prepared, so: string, rm: string): PlanLineDetail["parts"][number]["ifOrderedToday"] {
+  if (!prep.ec.noPo.get(`${so}|${rm}`) || !prep.params.assumeMissingPoRaisedToday) return null;
+  const { s, b } = prep;
+  const v = s.usualVendor.get(rm) ?? null;
+  if (!v) return { vendorName: null, leadDays: null, readyBy: null };
+  const lead = Math.max(0, b.vendorSummary(v).medianLead);
+  return { vendorName: s.names.vendor.get(v) ?? v, leadDays: lead, readyBy: fromDay(s.asOfDay + lead + b.qcLagMedian) };
+}
 
 export { chaseList, chasePlan } from "./chase";
 export { whatIf } from "./whatIf";

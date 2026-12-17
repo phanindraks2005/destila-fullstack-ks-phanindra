@@ -176,3 +176,27 @@ These rules ran and found nothing. They stay in the loader to protect future dat
 - No events dated after 15 Dec.
 - People in the right departments (QC by Quality, buyers in Procurement, salespeople in Sales).
 - Inbox names and owners match the master data.
+
+## 20. The inbox repeats values on every row (`inbox_value_repeated`), the biggest money trap
+
+`value_chain_inbox` (518 rows) has one row per **part problem**. Two money columns are not per row:
+
+| Column | Repeats per | Rows added up | Counted once | Ratio |
+|---|---|---|---|---|
+| `value_at_risk` | product build: (`so_id`, `fg_code`, `build_date`), 99 products | Rs 179.7 cr | **Rs 34.8 cr** | 5.2× |
+| `so_value` | order (`so_id`), 46 orders | Rs 627.1 cr | **Rs 49.3 cr** | 12.7× |
+
+- **How we know:** within each product every row has the same `value_at_risk` (and the same severity); within each order every row has the same `so_value`. The loader checks both (`inbox_value_inconsistent`, an error, found 0). A product with 9 missing parts has 9 rows with the full product value on each.
+- **What we did:** kept every row and wrote two table-level `inbox_value_repeated` warnings with both sums. Every inbox total on screen (`lib/inbox/model.ts`, `totals()`) counts each product once (key `so_id|fg_code|build_date`) and each order once (key `so_id`). This is the **count-once rule**. Parts are counted per row; that is what "problems" means.
+- **Value unknown:** the 12 rows of SO-128 / CH-60-BB have an empty `value_at_risk` (`inbox_missing_value_at_risk`). The product is not on its sales order, so it has no price (see `plan_without_so_line`). It is shown as "value unknown" and never counted as 0. A total that contains it says "+ 1 unknown".
+- **Owners overlap:** a product can wait on parts owned by two people, so value by owner adds up to more than the total. The screen says so; customers, stages (in problems) and severities add up exactly.
+- **Tests:** `tests/inbox/model.test.ts` (fixture and real data: 179.7 vs 34.8, 627.1 vs 49.3, tree and facet sums), `e2e/inbox.spec.ts` ("every total counts each product once and each order once").
+
+### How the inbox differs from our score
+
+The inbox is the company's own export as of 15 Dec. It is shown as it is and is not an input to the score.
+
+- **What it lists:** every part short for a build, with the company's own severity. Our score works out how likely each build is to be on time and which part really holds it back, so a part the inbox calls critical can matter little to the score (another part is later) and the other way round.
+- **What value means:** the inbox's value at risk is the whole product's value. Our score counts only the units not expected on time (Rs 17.1 cr of December's Rs 22.8 cr).
+- **Which builds:** the inbox covers builds from 15 Dec to 30 Jan: 39 products from December's final plan and 60 from January's draft. Every one of its 99 products matches a plan line exactly, which is how the screen links a part to our drill-down. Our December score also counts the days already gone (7,990 units lost).
+- **Stages:** the inbox's stage and days in stage are its own. Our engine reads the dated events (approval, receipts, quality checks) as known on the as-of date, so the same part can be one stage further on or behind.

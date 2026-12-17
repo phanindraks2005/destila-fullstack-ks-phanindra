@@ -88,6 +88,8 @@ export const RULES = {
   inbox_no_po: { severity: "info", checks: "An inbox row has no PO / vendor." },
   inbox_name_mismatch: { severity: "warning", checks: "An inbox product/part name disagrees with products.csv." },
   inbox_owner_unknown: { severity: "warning", checks: "An inbox owner is not in people.csv." },
+  inbox_value_repeated: { severity: "warning", checks: "Money in the inbox repeats on every row: value_at_risk per product (order + product + build date), so_value per order. Totals must count each once." },
+  inbox_value_inconsistent: { severity: "error", checks: "Rows of the same product (or order) disagree on value_at_risk (or so_value), so 'count once' would be ambiguous." },
   inbox_need_already_covered: { severity: "warning", checks: "An inbox row says usable qty already covers the need (should not be open)." },
 } as const satisfies Record<string, RuleDef>;
 

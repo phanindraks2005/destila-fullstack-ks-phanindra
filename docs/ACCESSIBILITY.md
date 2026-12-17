@@ -104,3 +104,66 @@ The browser's Back closes one drill level, because the level is in the URL (D-03
 2. **Focus kept in the what-if forms** (finding 5). Every action sent keyboard users back to the top of the page.
 3. **Real buttons in drill-down rows** and **live what-if results** (findings 7, 8). Screen readers could not tell rows were clickable or hear the result.
 4. **Non-text contrast** for inputs, the today line and the supplier bars (findings 1–3).
+
+## Phase 5: problems inbox and review fixes
+
+**Standard:** WCAG 2.1 AA | **Date:** 2026-12-17 | **Scope:** `/inbox` (Overview and My work), the Part A changes (cause answers in "Why it's low", "Show more", the headline cards, "Not ordered" in the drill-down, the pointed part row, action-plan gains).
+
+### How it was checked
+
+- **axe-core** (wcag2a, wcag2aa, wcag21aa) on six views at 1440 px and 720 px wide: inbox overview, inbox My work, inbox with a search, month overview, action plan, drill-down PL-00819. **No violations** after the fixes below, and no sideways page scroll at 720 px.
+- **Keyboard only**, through Playwright: the mode toggle, every filter menu, chips, the tree, My work's show-more buttons.
+- Contrast computed from the tokens in `app/globals.css`.
+
+### Findings (all fixed)
+
+| # | Issue | WCAG | Severity | Fix |
+|---|---|---|---|---|
+| 1 | At 720 px the tree table (751 px) was cut off with no way to scroll to the last columns | 1.4.10 Reflow | Major | The tree and the urgent list scroll sideways inside their own box below `xl`; the page itself never scrolls sideways |
+| 2 | "See step N in the action plan" had an `aria-label` that did not contain the visible words | 2.5.3 Label in name | Minor | The visible words are the name |
+| 3 | Tree levels (customer > order > product) were shown by indent only | 1.3.1 Info and relationships | Major | Each group button starts with a screen-reader-only "Customer: ", "Order: " or "Product: " |
+| 4 | After a filter chip was removed, focus fell back to the page | 2.4.3 Focus order (D-042) | Major | Focus moves to the next chip, else to the search box |
+| 5 | Unselected bars were dimmed with opacity once a filter was on, which took their text below 4.5:1 | 1.4.3 Contrast | Major | No dimming. A selected bar turns blue **and** shows a tick |
+| 6 | Bars in one list had different track widths (a long number line squeezed its own row), so ₹9.36 crore was drawn shorter than ₹6.93 crore | 1.3.1 (misleading graphic) | Major | All rows of a list share one grid (CSS subgrid) |
+
+### Contrast (inbox additions)
+
+| Element | Foreground | Background | Ratio | Required | Pass |
+|---|---|---|---|---|---|
+| Critical badge text | #B42318 | #FBE7E5 | 5.53:1 | 4.5:1 | ✅ |
+| Warning badge text | #8A5A0B | #FBF0DC | 5.24:1 | 4.5:1 | ✅ |
+| Watch badge text | #2563A8 | #E4EDF7 | 5.18:1 | 4.5:1 | ✅ |
+| Links ("This part in our score") | #2563A8 | #FFFFFF | 6.12:1 | 4.5:1 | ✅ |
+| Warning bar (hatched amber) | #B7791F | #F7F8F6 | 3.3:1 | 3:1 | ✅ |
+| Detail text (muted) | #52606D | #F7F8F6 | above 5:1 | 4.5:1 | ✅ |
+
+Severity is never colour alone: each badge is icon + word + colour (octagon Critical, triangle Warning, eye Watch), and the Warning bar is hatched. A grey Watch failed the palette check against amber for colour-blind readers, so Watch is blue.
+
+### Keyboard (inbox)
+
+| Element | Tab | Enter / Space | Escape | Arrows |
+|---|---|---|---|---|
+| View toggle (Overview, My work) | Yes | Switches mode; the URL changes | n/a | n/a |
+| Bar rows (customer, owner, stage, severity) | Yes, one stop each | Toggle the filter (`aria-pressed`) | n/a | n/a |
+| Filter menus | Trigger: "Owner filter, 1 chosen" | Opens it; focus on the first checkbox; Space ticks | Closes it; focus back on the trigger | n/a |
+| Chips | Yes | Removes the filter; focus to the next chip or the search box | n/a | n/a |
+| Tree group rows | Yes | Expand or collapse (`aria-expanded`) | n/a | Right opens, Left closes, Up and Down move between rows |
+| Show more / Show all | Yes | Shows the rest (`aria-expanded`) | n/a | n/a |
+
+The focus ring is a solid 3 px blue outline everywhere.
+
+### Screen reader (read from the DOM)
+
+| Element | Announced as |
+|---|---|
+| Big number | the number, then the heading "Products worth ₹34.8 crore are waiting on 518 part problems." |
+| Bar row | button, pressed or not: "Kitchenworks Distributors: ₹9.36 crore + 1 unknown at risk, 120 problems. Filter the list." |
+| Live count | "Showing 137 of 518 problems" (polite live region) |
+| Active filters | list "Active filters", buttons "Remove filter Owner: Rohan Mehta" |
+| Cause answer | the plan step in words, then the link "See step 1 in the action plan" |
+| Value counted on the product | part rows read "counted on the product" instead of a dot |
+
+### Known limits
+
+- No real NVDA or VoiceOver pass (same as Phase 4).
+- The tree uses a table with buttons in its first column, not the ARIA `treegrid` pattern: arrows move between rows, but there is no cell-by-cell navigation. Every value is in an ordinary table cell, so table navigation in a screen reader still works.

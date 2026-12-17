@@ -469,3 +469,79 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Impact:**
   - 19 end-to-end tests, including the five screenshots in `docs/screenshots/`.
   - Reviewers without Chrome run `npx playwright install chromium` once.
+
+## D-044 · Every cause in "Why it's low" carries its answer; the plan reports what it did not pick
+
+- **Decision:**
+  - Each cause shows one of three answers (`lib/ui/why-answer.ts`): **a plan step** ("Best action: step 1 of the plan", linked to `/actions#step-1`), **assumed by the score** (a PO nobody has raised yet, D-013, linked to the Assumed section), or **no action, and why** ("Nothing can make these on time again: their day has passed…").
+  - When the step is for other orders than the cause's worst one, a note names that order's own PO and why it is not in the plan, in dates: "For SO-170: Approving PO-4800 to Sunrise Glass Works … today cannot land it in time: it would be ready about 6 Jan, and it is first needed on 28 Dec, so it adds only about 1 unit on time."
+  - To say that, the engine's output gained two fields, no new numbers: `ChaseAction.readyBy` (about when the part would be usable if done today: the same lead and quality-check lag the step already used) and `ChasePlan.alternatives` (the step-1 candidates the greedy plan did not pick, with their single gains, outside every sum).
+  - The headline cards use the plan bar's words: "Built on time", "Still to build" with its split ("3,490 expected on time, 10,810 at risk"), "Already lost" ("Their day passed before they were built. 630 were built late.").
+- **Why:** The review: "No cause without an answer." The old "lost" text ("not built") was wrong for 630 of the 7,990 units. Reading the answer from the plan, not a second ranking, keeps the overview and the action plan from disagreeing.
+- **Alternatives:** A separate best action per cause (its single gain). It would name actions that are not in the plan and gains that do not add up.
+- **Impact:** `npm run score` is unchanged to the unit (24.6%, steps 27.4 → 31.9%), so no back-test re-run. Tests: `tests/ui/why-answer.test.ts`, `tests/engine/chasePlan.test.ts` (alternatives, readyBy), `e2e/review-fixes.spec.ts`.
+
+## D-045 · Action rows show both gains; long text is clamped with "Show more"; "Not ordered" says what the score assumes
+
+- **Decision:**
+  - Each plan step shows "+143 units on time after the steps above" and "Alone: +27", with one line under the heading: the gains are counted with the steps above already done, so they add up to the score at the top; a step can be worth more alone or less.
+  - Text that can run long (action reasons, cause details, "Holding it back") is clamped to 2–3 lines with a "Show more" button that appears only when the text is really cut (`components/app/expandable.tsx`). The full text is always in the DOM.
+  - A drill-down part with no PO says: "Not ordered. The score assumes it is ordered today from Eastline Glass Co.: it arrives and clears quality check about 12 Jan." (the usual supplier's median lead plus the quality-check lag, the same numbers the score uses).
+- **Why:** The review: a later step worth more than an earlier one looked like a bug without both numbers; truncated text could not be read; "Not ordered" did not say the score already assumes an order.
+- **Alternatives:** Showing only the single gain (the steps would not add up); tooltips for the full text (mouse only).
+- **Impact:** The panel's Tab trap now wraps itself (`wrapTab` in `drill-panel.tsx`): Base UI's trap missed "Show more" buttons that appear after it opens, and Tab could leave the panel (D-042).
+
+## D-046 · The inbox's count-once rule
+
+- **Decision:** Every money total in the inbox counts each **product build** once (key `so_id|fg_code|build_date`) and each **order** once (key `so_id`). Problems (parts) are counted per row. An empty value is "value unknown", never 0, and a total that contains one says "+ N unknown". One pure function does it (`lib/inbox/model.ts`, `totals()`), and every number on the screen (big number, bars, tree rows, My work, Call first) goes through it.
+- **Why:** The export repeats `value_at_risk` on every part row of a product and `so_value` on every row of an order. Adding rows says Rs 179.7 cr at risk and Rs 627.1 cr of orders; the truth is Rs 34.8 cr and Rs 49.3 cr (5.2× and 12.7× too high). See [02_DATA_NOTES.md §20](02_DATA_NOTES.md).
+- **Alternatives:** De-duplicating the table in the loader (it would hide that the source repeats values, and lose the per-part rows); showing only part counts (the CEO question is money).
+- **Impact:** Two `inbox_value_repeated` issues (865 in `data_issues`, was 863) and an `inbox_value_inconsistent` check (0 found). The naive sums are on screen, named as what not to add up. Tests on fixtures and real data, plus an e2e test that sums bars and tree levels.
+
+## D-047 · Two modes on one screen: Overview (who and where) and My work (what to do now)
+
+- **Decision:**
+  - One page `/inbox`, one toggle (`mode=work` in the URL).
+  - **Overview** has four clickable bar lists: customers by value, owners by value (with the note that they overlap), stages in process order, severity (a 100% strip plus bars). Every bar is a toggle button that filters everything else.
+  - **My work** starts with "Whose work?", then the person's headline ("Rohan Mehta: 137 problems holding up products worth ₹24.4 crore. Call Neelkanth Foam first."), Call first, and a flat list most urgent first.
+  - Both share the filters, the search and the chips; the tree (Customer → Order → Product → Part) is in Overview, where the question is "whose orders".
+- **Why:** The CEO and a buyer ask different questions of the same rows. A buyer's day is a call list, not a tree.
+- **Alternatives:** Two pages (filters would not carry over); the tree in My work too (one person's list is short enough to read flat).
+- **Impact:** All state is in the URL (`customer`, `owner`, `stage`, `severity`, `vendor`, `cause` repeatable, `q`, `mode`), so any view can be shared. Header month and as-of controls are replaced on `/inbox` by "Company export, as of Tue 15 Dec": the export has one date.
+
+## D-048 · Inbox charts: single-series bars, faceted counts, severity palette
+
+- **Decision:**
+  - Each list is one series, labelled directly, bars on one shared grid (so equal values have equal lengths), graphite; a selected bar turns blue **and** shows a tick.
+  - Counts are **faceted**: each list applies every other filter but not its own, so you can add a second customer without the first one's bar disappearing. Every option stays listed, even at 0.
+  - Severity: Critical red #B42318 + octagon, Warning amber #B7791F hatched + triangle, Watch blue #2563A8 + eye. Checked with the dataviz palette validator; a grey Watch failed against amber for colour-blind readers.
+- **Why:** The brief: every number filters, counts follow the filters, colour is never the only signal, readable on a projector.
+- **Alternatives:** A funnel shape for stages (the stages are not a funnel: parts skip stages and most sit at "Received, short"); donut for severity (harder to compare).
+- **Impact:** `e2e/inbox.spec.ts` checks that each list's problems add up to the total shown and that the counts follow a filter.
+
+## D-049 · Urgency order and Call first
+
+- **Decision:**
+  - **Most urgent first:** severity (Critical, Warning, Watch), then the earliest build date, then the longest time in stage, then the source line (stable).
+  - **Call first:** the person's suppliers ranked by the value of the products they hold up, each product once (D-046), then the number of critical problems, then the first build that waits. Each call lists its POs, most urgent first, with the parts and orders on each. Problems with no supplier yet ("PO not raised", "BOM not approved") are not calls; they stay in the urgent list.
+- **Why:** Severity is the company's own word for urgency, so it comes first; within it, the build that comes first is the one to save. A buyer calls a supplier once about all their POs, so calls are per supplier, and value says which call matters most.
+- **Alternatives:** Ranking calls by problem count (a supplier with many cheap parts would come first); by our score's gain (the inbox also covers January's draft, which has no score gain).
+- **Impact:** `tests/inbox/model.test.ts` (byUrgency, callFirst on fixtures).
+
+## D-050 · Link from the inbox to our drill-down with a `part` parameter
+
+- **Decision:** Each inbox product is matched to its plan line (order + product + build date; a final version beats a draft). All 99 match: 39 in "2026-12 final", 60 in "2027-01 draft v1". A product row links "See it in the December score" (or January draft); a part row links "This part in our score", which opens the drill-down at that plan line with `part=RM-…` in the URL. That part's row is scrolled into view and marked "The part from the problems inbox".
+- **Why:** The brief asks to link inbox parts to the drill-down. A new URL key keeps D-037: drill state is in the URL and Back works.
+- **Alternatives:** Linking to the plan line only (the reader would hunt for the part among ten).
+- **Impact:** `part` joins `day`, `order`, `line`, `po` in `use-drill.tsx`. The screen says the inbox is the company's own export and may differ from our score, with a "How it differs" list ([02_DATA_NOTES.md §20](02_DATA_NOTES.md)).
+
+## D-051 · Inbox URL state is mirrored locally; Playwright can target another server
+
+- **Decision:**
+  - The inbox keeps a local copy of its URL state, set at once on every click, then written with `history.pushState` (`replaceState` for typing in search). A `popstate` listener restores it on Back and Forward.
+  - `E2E_BASE_URL` points the end-to-end tests at another server (no dev server is started then).
+- **Why:**
+  - Reading the state only from `useSearchParams` lagged one render behind a `pushState`, so a checkbox did not tick on the first click, and Back after "Clear all" did not restore the filters.
+  - PGlite allows one process. The e2e run for this phase used `next start -p 3001` on a freshly seeded database, while a dev server kept the usual one.
+- **Alternatives:** `router.push` (a server round trip per click for a screen that filters in memory).
+- **Impact:** The e2e test "multi-select, shared link, Clear all, Back" covers it.

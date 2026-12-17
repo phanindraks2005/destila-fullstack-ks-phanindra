@@ -7,6 +7,7 @@ import { ShieldAlert, UserRound } from "lucide-react";
 import { DrillLinkTo } from "./drill-link";
 import { Initials, UrgencyBadge } from "./bits";
 import { EmptyState } from "@/components/app/states";
+import { Expandable } from "@/components/app/expandable";
 import type { ChaseAction, ChasePlan } from "@/lib/engine/types";
 import { actionText } from "@/lib/ui/copy";
 import { day, monthName, pct, rupees, signedUnits, units } from "@/lib/ui/format";
@@ -132,6 +133,11 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
           </div>
         </div>
 
+        <p className="mt-3 max-w-[52rem] text-base text-muted-foreground" data-testid="gain-note">
+          Each gain is counted with the steps above it already done, so the gains add up to the score at the top. That is why a later step can be worth
+          more than it is alone (it needs a part an earlier step brings in) or less (an earlier step already covers part of it).
+        </p>
+
         <p className="sr-only" aria-live="polite">
           {owner ? `Showing ${owner}'s ${mine.length === 1 ? "step" : "steps"}: ${mine.length} of ${steps.length}.` : ""}
         </p>
@@ -144,7 +150,8 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
             {mine.map((s) => (
               <li
                 key={s.target}
-                className={cn("grid grid-cols-[3rem_1fr] gap-x-4 py-5 transition-colors lg:grid-cols-[3rem_1fr_15rem_13rem]", s.n <= k && !owner && "bg-now-soft/40")}
+                id={`step-${s.n}`}
+                className={cn("scroll-mt-6 grid grid-cols-[3rem_1fr] gap-x-4 py-5 transition-colors lg:grid-cols-[3rem_1fr_15rem_13rem]", s.n <= k && !owner && "bg-now-soft/40")}
                 onMouseEnter={() => setHover(s.n)}
                 onMouseLeave={() => setHover(null)}
               >
@@ -159,7 +166,9 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
                       actionText(s)
                     )}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-base text-muted-foreground">{s.reason.replace(/ First needed \d{4}-\d{2}-\d{2}(; already late, act today)?\.$/, "")}</p>
+                  <Expandable lines={2} className="mt-1 text-base text-muted-foreground">
+                    {s.reason.replace(/ First needed \d{4}-\d{2}-\d{2}(; already late, act today)?\.$/, "")}
+                  </Expandable>
                   <p className="mt-2 flex items-center gap-2 text-base">
                     <Initials name={s.ownerName} />
                     <span>
@@ -168,20 +177,17 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
                     </span>
                   </p>
                 </div>
-                <div className="col-start-2 mt-3 lg:col-start-3 lg:mt-0">
+                <div className="col-start-2 mt-3 lg:col-start-3 lg:mt-0" data-testid="step-gain">
                   <p className="text-2xl font-semibold">
-                    <span className="tabular">{signedUnits(s.gainUnits)}</span> <span className="text-base font-normal text-muted-foreground">units on time</span>
+                    <span className="tabular" data-gain="after">{signedUnits(s.gainUnits)}</span>{" "}
+                    <span className="text-base font-normal text-muted-foreground">units on time after the steps above</span>
                   </p>
                   <p className="text-base text-muted-foreground">
+                    Alone: <span className="tabular font-semibold text-foreground" data-gain="alone">{signedUnits(s.singleGainUnits)}</span>
+                  </p>
+                  <p className="mt-1 text-base text-muted-foreground">
                     {rupees(s.gainValue)}. Score after: <span className="font-semibold text-foreground">{pct(s.cumulativeScore)}</span>
                   </p>
-                  {Math.abs(s.singleGainUnits - s.gainUnits) >= Math.max(10, 0.25 * s.gainUnits) && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {s.singleGainUnits < s.gainUnits
-                        ? `Alone it is worth ${units(s.singleGainUnits)}: it pays off once the steps above are done.`
-                        : `Alone it would be worth ${units(s.singleGainUnits)}; the steps above already cover part of it.`}
-                    </p>
-                  )}
                 </div>
                 <div className="col-start-2 mt-3 space-y-1.5 lg:col-start-4 lg:mt-0">
                   <UrgencyBadge action={s} asOf={plan.asOf} />
@@ -208,7 +214,7 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
 function Assumed({ protect, month, owner }: { protect: ChaseAction[]; month: string; owner: string | null }) {
   const lost = protect.reduce((a, p) => a + p.gainUnits, 0);
   return (
-    <section aria-labelledby="assumed" className="mt-14 rounded-[10px] border border-border bg-card p-6">
+    <section aria-labelledby="assumed" id="assumed-section" className="scroll-mt-6 mt-14 rounded-[10px] border border-border bg-card p-6">
       <h2 id="assumed" className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
         <ShieldAlert aria-hidden className="size-6 text-warn" />
         Already assumed in the score

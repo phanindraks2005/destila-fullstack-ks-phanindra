@@ -12,6 +12,7 @@ const NAV = [
   { path: "/", label: "Overview" },
   { path: "/actions", label: "Action plan" },
   { path: "/what-if", label: "What-if" },
+  { path: "/inbox", label: "Problems inbox" },
   { path: "/how-it-works", label: "How the score works" },
   { path: "/data-quality", label: "Data quality" },
 ] as const;
@@ -52,6 +53,10 @@ export function AppHeader() {
             );
           })}
         </nav>
+        {pathname.startsWith("/inbox") ? (
+          // The inbox is the company's own export: it has no month or as-of date to pick.
+          <p className="ml-auto text-base text-muted-foreground">Company export, as of {dayWithWeekday(AS_OF_MAX)}</p>
+        ) : (
         <div className="ml-auto flex flex-wrap items-center gap-4">
           <div role="group" aria-label="Month" className="flex rounded-md border border-input bg-background p-0.5">
             {MONTHS.map((m) => (
@@ -94,6 +99,7 @@ export function AppHeader() {
             {pending && <LoaderCircle className="size-5 animate-spin text-muted-foreground" aria-label="Working out the score" />}
           </span>
         </div>
+        )}
       </div>
     </header>
   );

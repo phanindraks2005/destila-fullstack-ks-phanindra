@@ -7,7 +7,7 @@
  *   expected units               expected on time
  *   binding part                 the part holding it back
  *   past due (not built)         already lost
- *   simulated future             still possible
+ *   not built, day not passed    still to build (= expected on time + at risk)
  *   chase_supplier               Chase <supplier>
  *   approve_bom / BOM            approve the parts list (design)
  *   clear_qc                     clear quality check
@@ -19,8 +19,8 @@ import type { ChaseAction, ChaseActionKind } from "@/lib/engine/types";
 export const SEGMENTS = {
   built: { label: "Built on time", help: "Already built, on or before its planned day." },
   expected: { label: "Expected on time", help: "Not built yet, but the parts should be there in time." },
-  atRisk: { label: "At risk", help: "Still possible, but parts are not expected in time." },
-  lost: { label: "Already lost", help: "Its day has passed and it was not built." },
+  atRisk: { label: "At risk", help: "Not built yet, and parts are not expected in time." },
+  lost: { label: "Already lost", help: "Its day passed before it was built. Some are built late, but they no longer count as on time." },
 } as const;
 
 export type SegmentKey = keyof typeof SEGMENTS;

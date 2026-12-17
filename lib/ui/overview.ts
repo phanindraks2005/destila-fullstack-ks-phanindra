@@ -54,6 +54,8 @@ export interface WhyRow {
   orders: number;
   /** Where clicking takes you in the drill-down. */
   target: { line?: string; day?: string };
+  /** The order of the line where it costs most (the one the detail describes). */
+  worstSo?: string;
 }
 
 export interface OverviewData {
@@ -75,6 +77,8 @@ export interface OverviewData {
     valueAtRisk: number;
     unknownValueUnits: number;
     byMonthEnd: number;
+    /** Of the "already lost" units, those built after their day (before the as-of date). */
+    lostBuiltLate: number;
   };
   days: DayRow[];
   lines: LineRow[];
@@ -190,6 +194,9 @@ export function buildOverview(r: ScoreResult): OverviewData {
       valueAtRisk: Math.max(0, t.plannedValue - t.expectedValue),
       unknownValueUnits: t.unknownValueUnits,
       byMonthEnd: t.expectedByMonthEnd,
+      lostBuiltLate: Math.round(
+        r.lines.filter((l) => l.buildDate < r.asOf).reduce((a, l) => a + Math.min(l.builtLate, Math.max(0, l.plannedQty - l.builtOnTime)), 0),
+      ),
     },
     days,
     lines,
@@ -217,6 +224,7 @@ export function whyLow(lines: LineRow[], r: Pick<ScoreResult, "execution">): Why
       g.worst = units;
       g.detail = detail;
       g.target = { line: line.id };
+      g.worstSo = line.soId;
     }
   };
 

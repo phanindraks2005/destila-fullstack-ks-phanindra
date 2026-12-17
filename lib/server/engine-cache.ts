@@ -105,6 +105,12 @@ export interface IssueRow {
   actionTaken: string;
 }
 
+/** The database handle (opened once per process). */
+export async function getDb(): Promise<DbHandle["db"]> {
+  handle ??= connect();
+  return (await handle).db;
+}
+
 /** Every row of data_issues (a few thousand), read once. */
 let issues: Promise<IssueRow[]> | null = null;
 export function getDataIssues(): Promise<IssueRow[]> {

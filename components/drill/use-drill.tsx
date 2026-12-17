@@ -10,9 +10,11 @@ export interface DrillState {
   order?: string;
   line?: string;
   po?: string;
+  /** A part to point at on the product level (links from the problems inbox). */
+  part?: string;
 }
 
-const KEYS = ["day", "order", "line", "po"] as const;
+const KEYS = ["day", "order", "line", "po", "part"] as const;
 
 export function drillHref(pathname: string, sp: URLSearchParams, next: DrillState): string {
   const p = new URLSearchParams(sp);

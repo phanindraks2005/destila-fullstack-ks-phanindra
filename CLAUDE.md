@@ -10,6 +10,7 @@ Take-home for Destila: a **Plan Readiness Score**. How much of a month's final p
 - **Fairness.** Score against the month's final plan version. Re-planning must never raise a month's score.
 - **Calibration is learned, never tuned on a test month.** Build lag and on-time rate come from builds before the as-of date (priors = October's values). October trains; November and 1-14 Dec test (D-031). Re-run `npm run backtest` after any engine change.
 - **Totals add up.** Parent = sum of children, at every level. Ranges come from summed runs, never from added percentiles.
+- **Inbox: count once.** `value_chain_inbox` repeats `value_at_risk` per product build (`so_id|fg_code|build_date`) and `so_value` per order. Every inbox money total counts each product once and each order once, through `totals()` in `lib/inbox/model.ts`; an empty value is "value unknown", never 0 (D-046, docs/02_DATA_NOTES.md §20).
 - **Deterministic.** Seeded random streams per (seed, run, item). Do not use `Math.random` in the engine.
 - **No silent data changes.** Every exclusion, fix or flag in the loader writes a `data_issues` row (`lib/data/rules.ts`).
 - **Next.js 16 with `cacheComponents`.** Route handlers that read the database call `await connection()`; `export const dynamic` is not allowed. `next build` must pass with no database. Next's own docs are in `node_modules/next/dist/docs/`.
@@ -29,6 +30,7 @@ npm test                                                # Vitest (golden real-da
 npm run dev                                             # the screens at http://localhost:3000 (pre-warms December at start)
 npm run e2e                                             # Playwright: smoke per screen, totals add up, drill/Back, screenshots
 PW_CHANNEL=chrome npm run e2e                           # same, with the installed Chrome (else: npx playwright install chromium)
+E2E_BASE_URL=http://localhost:3001 npm run e2e          # against another server, e.g. `next start -p 3001` on a fresh database (D-051)
 npm run typecheck && npm run lint && npm run build      # before committing
 ```
 
@@ -40,7 +42,9 @@ PGlite allows one process: stop the dev server before `npm run backtest`/`score`
 - **Plain words only.** Never on screen: P10/P90, Monte Carlo, survival, binding part, quantile. Use the glossary in `lib/ui/copy.ts` (D-035). The smoke test checks it.
 - **One huge number and one sentence per screen.** The sentence is the 10-second takeaway (docs/PHASE_4_REPORT.md).
 - **Totals add up on screen.** Use `apportion()` for any displayed column that has a total (D-039). `e2e/totals.spec.ts` must stay green.
-- **Drill state is in the URL** (`day`, `order`, `line`, `po`), changed with `history.pushState`; always keep `month` and `asOf` (D-037).
+- **Drill state is in the URL** (`day`, `order`, `line`, `po`, and `part` to point at one part of a line), changed with `history.pushState`; always keep `month` and `asOf` (D-037, D-050).
+- **No cause without an answer:** each cause in "Why it's low" shows its plan step, "assumed in the score", or why there is none (`lib/ui/why-answer.ts`, D-044). Long text is clamped with "Show more" (`components/app/expandable.tsx`), never cut off.
+- **Inbox state is in the URL** (`mode=work`, repeatable `customer`, `owner`, `stage`, `severity`, `vendor`, `cause`, and `q`), mirrored in local state with a `popstate` listener (D-051).
 - **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
 - **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
 - **Keyboard:** focus never falls back to the page after an action (D-042). Respect reduced motion (Recharts `isAnimationActive="auto"`).
@@ -52,6 +56,7 @@ app/
   page.tsx                  Month overview (/?month&asOf[&day&order&line&po] opens the drill-down)
   actions/                  Action plan (/actions[?owner=])
   what-if/                  What-if screen (/what-if[?kind&po&part&order&product&date])
+  inbox/                    Problems inbox (/inbox[?mode=work&owner&customer&stage&severity&vendor&cause&q])
   how-it-works/             How the score works + back-test + reliability chart
   data-quality/             data_issues by type (/data-quality[?type=])
   layout.tsx header in components/app; error.tsx, not-found.tsx (plain messages)
@@ -63,9 +68,10 @@ app/api/
   po/[id]/route.ts          GET  ?asOf[&month]        one PO: lines, receipts, expected arrival, supplier record
   backtest/route.ts         GET                       the three back-tests (Oct train, Nov and 1-14 Dec test)
   data-issues/route.ts      GET  [?type]              loader issues, grouped
+  inbox/route.ts            GET  [?filters&mode&q]    inbox rows, totals counted once, facet counts, call-first
 components/
   app/                      header, count-up, plan-bar, status badges, loading/error/empty states
-  overview/ drill/ actions/ whatif/ method/   one folder per screen; drill/ = side panel + PO level
+  overview/ drill/ actions/ whatif/ method/ inbox/   one folder per screen; drill/ = side panel + PO level
   ui/                       shadcn (Base UI) primitives
 instrumentation.ts          pre-warms December's score, plan and back-tests at server start (D-038)
 lib/
@@ -85,14 +91,16 @@ lib/
   data/                     CSV -> clean rows + data_issues (pure); engine-input.ts maps them to EngineData
   db/                       Drizzle schema, client (Postgres or PGlite), engine-data.ts (DB -> EngineData)
   server/                   server-only: engine-cache.ts (data + LRU of prepared scores, plan, back-tests, issues),
-                            http.ts (zod, errors), views.ts (page data + plain error messages)
-  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, api client
+                            http.ts (zod, errors), views.ts (page data + plain error messages), inbox.ts (inbox rows)
+  inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts
+  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, why-answer, api client
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
 tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
-e2e/                        Playwright: smoke, totals, drill, screenshots (writes docs/screenshots/)
-docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT,
+tests/inbox/ tests/ui/      inbox model (fixtures + real data), cause answers
+e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, screenshots (writes docs/screenshots/ 01-07)
+docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-5),
                             UI_DIRECTION, ACCESSIBILITY, screenshots/
 data/                       take-home CSVs. NOT in git
 ```

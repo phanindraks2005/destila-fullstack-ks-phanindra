@@ -14,6 +14,7 @@ import { load, scoreFor } from "@/lib/server/views";
 import { day, monthName, pct } from "@/lib/ui/format";
 import { buildOverview, type OverviewData } from "@/lib/ui/overview";
 import { href, viewOf, type View } from "@/lib/ui/params";
+import { answerFor } from "@/lib/ui/why-answer";
 
 export default function OverviewPage({ searchParams }: PageProps<"/">) {
   return (
@@ -51,11 +52,11 @@ async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
               <Suspense fallback={<ActionsSkeleton />}>
                 <Actions view={view} draft />
               </Suspense>
-              <WhyLow why={o.why} shortfall={o.total.atRisk + o.total.lost} />
+              <Why o={o} view={view} />
             </>
           ) : (
             <>
-              <WhyLow why={o.why} shortfall={o.total.atRisk + o.total.lost} />
+              <Why o={o} view={view} />
               <Suspense fallback={<ActionsSkeleton />}>
                 <Actions view={view} />
               </Suspense>
@@ -71,6 +72,23 @@ async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
       <DrillPanel lines={o.lines} days={o.days} asOf={o.asOf} month={o.month} />
     </>
   );
+}
+
+/** "Why it's low", then (once the action plan is ready) each cause's answer. */
+function Why({ o, view }: { o: OverviewData; view: View }) {
+  const shortfall = o.total.atRisk + o.total.lost;
+  return (
+    <Suspense fallback={<WhyLow why={o.why} shortfall={shortfall} view={view} />}>
+      <WhyAnswered o={o} view={view} />
+    </Suspense>
+  );
+}
+
+async function WhyAnswered({ o, view }: { o: OverviewData; view: View }) {
+  const shortfall = o.total.atRisk + o.total.lost;
+  const res = await load(view, () => getChasePlan(view.asOf, view.month));
+  const answers = res.ok ? Object.fromEntries(o.why.slice(0, 3).map((w) => [w.key, answerFor(w, res.data)])) : undefined;
+  return <WhyLow why={o.why} shortfall={shortfall} view={view} answers={answers} />;
 }
 
 async function Actions({ view, draft = false }: { view: View; draft?: boolean }) {

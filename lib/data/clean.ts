@@ -716,6 +716,34 @@ export function cleanAll(raw: RawTables): CleanResult {
     if (r.qtyUsable >= r.qtyNeeded)
       log.add(issue("inbox_need_already_covered", "value_chain_inbox", ref, `usable ${r.qtyUsable} >= needed ${r.qtyNeeded}`, "Kept; flagged"));
   }
+  // Money repeats on every row (Phase 5, D-045): say so, with the numbers, and check it is consistent.
+  const prodValue = new Map<string, number | null>();
+  const orderValue = new Map<string, number>();
+  let naiveRisk = 0;
+  let naiveOrders = 0;
+  for (const r of inbox) {
+    const pk = `${r.soId}/${r.fgCode}/${r.buildDate}`;
+    const v = r.valueAtRisk == null ? null : Number(r.valueAtRisk);
+    naiveRisk += v ?? 0;
+    naiveOrders += Number(r.soValue);
+    if (prodValue.has(pk) && prodValue.get(pk) !== v)
+      log.add(issue("inbox_value_inconsistent", "value_chain_inbox", rowRef(ibKey(r), r.sourceLine), `value_at_risk ${v} differs from ${prodValue.get(pk)} on another row of ${pk}`, "Kept; the first row's value is the product's"));
+    else if (!prodValue.has(pk)) prodValue.set(pk, v);
+    if (orderValue.has(r.soId) && orderValue.get(r.soId) !== Number(r.soValue))
+      log.add(issue("inbox_value_inconsistent", "value_chain_inbox", rowRef(ibKey(r), r.sourceLine), `so_value ${r.soValue} differs from ${orderValue.get(r.soId)} on another row of ${r.soId}`, "Kept; the first row's value is the order's"));
+    else if (!orderValue.has(r.soId)) orderValue.set(r.soId, Number(r.soValue));
+  }
+  if (inbox.length) {
+    const cr = (n: number) => `Rs ${(n / 1e7).toFixed(1)} cr`;
+    const once = [...prodValue.values()].reduce<number>((a, v) => a + (v ?? 0), 0);
+    const unknown = [...prodValue.values()].filter((v) => v === null).length;
+    log.add(issue("inbox_value_repeated", "value_chain_inbox", null,
+      `value_at_risk is the product's value, repeated on each of its part rows: ${inbox.length} rows, ${prodValue.size} products (order + product + build date). Summing rows gives ${cr(naiveRisk)}; once per product ${cr(once)}${unknown ? ` (+ ${unknown} product with value unknown)` : ""}`,
+      "Kept as is; every inbox total counts each product once (lib/inbox/model.ts)"));
+    log.add(issue("inbox_value_repeated", "value_chain_inbox", null,
+      `so_value is the order's value, repeated on every row of the order: summing rows gives ${cr(naiveOrders)}; once per order (${orderValue.size} orders) ${cr([...orderValue.values()].reduce((a, v) => a + v, 0))}`,
+      "Kept as is; every inbox total counts each order once (lib/inbox/model.ts)"));
+  }
   if (noPoCount)
     log.add(issue("inbox_no_po", "value_chain_inbox", null,
       `${noPoCount} rows have no PO / vendor; all are in stage "PO not raised" or "BOM not approved", where no PO can exist yet`,

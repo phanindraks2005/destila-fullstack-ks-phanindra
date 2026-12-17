@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { VIEW } from "./helpers";
 
-// The five screenshots in docs/screenshots/, at 1440x900. Reduced motion so numbers are final.
+// The seven screenshots in docs/screenshots/, at 1440x900. Reduced motion so numbers are final.
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 const shot = (name: string) => ({ path: `docs/screenshots/${name}.png` });
 // After the network is quiet, give hydration a moment to put the plan bar and charts in their final state.
@@ -47,4 +47,18 @@ test("05 how the score works", async ({ page }) => {
   await expect(page.getByTestId("backtest-table")).toBeAttached();
   await settle(page);
   await page.screenshot(shot("05-how-the-score-works"));
+});
+
+test("06 problems inbox: overview", async ({ page }) => {
+  await page.goto(`/inbox?${VIEW}`);
+  await expect(page.getByTestId("bars-stage")).toBeVisible();
+  await settle(page);
+  await page.screenshot(shot("06-inbox-overview"));
+});
+
+test("07 problems inbox: my work", async ({ page }) => {
+  await page.goto(`/inbox?${VIEW}&mode=work&owner=Rohan+Mehta`);
+  await expect(page.getByTestId("call-first")).toBeVisible();
+  await settle(page);
+  await page.screenshot(shot("07-inbox-my-work"));
 });

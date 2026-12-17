@@ -1,5 +1,6 @@
 import { CountUp } from "@/components/app/count-up";
-import { PlanBar } from "@/components/app/plan-bar";
+import { PlanBar, SegmentSwatch } from "@/components/app/plan-bar";
+import type { SegmentKey } from "@/lib/ui/copy";
 import { monthName, pct, pctRound, rupees, units } from "@/lib/ui/format";
 import type { OverviewData } from "@/lib/ui/overview";
 import { BigPct } from "./big-pct";
@@ -14,7 +15,7 @@ export function Headline({ o, actual }: { o: OverviewData; actual?: React.ReactN
     : draft
       ? `${name} (draft plan): about ${pctRound(t.score)} of it could be built on time.`
       : `${name}: about ${pctRound(t.score)} of the plan will be built on time.`;
-  const stillPossible = t.expected + t.atRisk;
+  const stillToBuild = t.expected + t.atRisk;
 
   return (
     <section aria-labelledby="headline" className="border-b border-border pb-10">
@@ -48,15 +49,33 @@ export function Headline({ o, actual }: { o: OverviewData; actual?: React.ReactN
         </div>
       </div>
 
-      <dl className="mt-8 grid grid-cols-3 gap-6 border-t border-border pt-6">
-        <Figure label="Already built on time" value={t.built} total={t.planned} />
-        <Figure
-          label="Still possible"
-          value={stillPossible}
-          total={t.planned}
-          note={o.monthOver ? "The month is over." : `${units(t.expected)} of them expected on time`}
-        />
-        <Figure label="Already lost" value={t.lost} total={t.planned} note={t.lost > 0 ? "Their day passed and they were not built." : undefined} />
+      {/* The cards use the plan bar's own words and swatches, so the two read as one (Phase 5 review). */}
+      <dl className="mt-8 grid grid-cols-3 gap-6 border-t border-border pt-6" data-testid="headline-cards">
+        <Figure label="Built on time" swatch="built" value={t.built} total={t.planned} />
+        <Figure label="Still to build" value={stillToBuild} total={t.planned}>
+          {o.monthOver ? (
+            "The month is over."
+          ) : (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="still-to-build-split">
+              <span className="flex items-center gap-1.5">
+                <SegmentSwatch k="expected" />
+                <span>
+                  <span className="tabular font-semibold text-foreground">{units(t.expected)}</span> expected on time,{" "}
+                </span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <SegmentSwatch k="atRisk" />
+                <span>
+                  <span className="tabular font-semibold text-foreground">{units(t.atRisk)}</span> at risk
+                </span>
+              </span>
+            </span>
+          )}
+        </Figure>
+        <Figure label="Already lost" swatch="lost" value={t.lost} total={t.planned}>
+          {t.lost > 0 &&
+            `Their day passed before they were built.${t.lostBuiltLate > 0 ? ` ${units(t.lostBuiltLate)} ${t.lostBuiltLate === 1 ? "was" : "were"} built late.` : ""}`}
+        </Figure>
       </dl>
 
       <PlanBar split={t} className="mt-6" />
@@ -70,15 +89,18 @@ export function Headline({ o, actual }: { o: OverviewData; actual?: React.ReactN
   );
 }
 
-function Figure({ label, value, total, note }: { label: string; value: number; total: number; note?: string }) {
+function Figure({ label, swatch, value, total, children }: { label: string; swatch?: SegmentKey; value: number; total: number; children?: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-base text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-2 text-base text-muted-foreground">
+        {swatch && <SegmentSwatch k={swatch} />}
+        {label}
+      </dt>
       <dd className="mt-1">
         <CountUp value={value} className="tabular text-[2rem] font-semibold leading-none" />
         <span className="ml-2 text-base text-muted-foreground">units ({pctRound(total ? value / total : 0)})</span>
       </dd>
-      {note && <dd className="mt-1 text-base text-muted-foreground">{note}</dd>}
+      {children && <dd className="mt-1 text-base text-muted-foreground">{children}</dd>}
     </div>
   );
 }
