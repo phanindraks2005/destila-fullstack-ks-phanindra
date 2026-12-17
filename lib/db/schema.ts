@@ -25,6 +25,7 @@ import {
   date,
   timestamp,
   serial,
+  boolean,
   unique,
   index,
 } from "drizzle-orm/pg-core";
@@ -153,6 +154,11 @@ export const productionActuals = pgTable(
     soId: text().notNull().references(() => salesOrders.soId),
     fgCode: text().notNull().references(() => products.productCode),
     builtQty: integer().notNull(),
+    /**
+     * Identical to an earlier row. Kept because the stock ledger shows its parts were
+     * consumed; the engine counts it unless countSuspectedDuplicateBuilds = false.
+     */
+    suspectedDuplicate: boolean().notNull().default(false),
     sourceLine: integer().notNull(),
   },
   (t) => [index().on(t.buildDate), index().on(t.soId, t.fgCode)],

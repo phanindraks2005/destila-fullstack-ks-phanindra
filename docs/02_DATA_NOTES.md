@@ -9,7 +9,7 @@ The rule names below are the `issue_type` values. All rules live in [`lib/data/r
 
 | We… | only when… | e.g. |
 | --- | --- | --- |
-| **exclude** a row | it cannot be used at all: exact duplicate, repeated id, broken link, unreadable value | duplicate builds |
+| **exclude** a row | it cannot be used at all: exact duplicate, repeated id, broken link, unreadable value | duplicate PO lines |
 | **change** a value | the value is physically impossible | gate date after GRN date → `NULL` |
 | **keep and flag** | anything else. The score engine decides what it means | draft POs, pending BOMs |
 
@@ -19,21 +19,24 @@ Every exclusion, change and flag has a `data_issues` row. `load_stats` records r
 
 ---
 
-## 1. Duplicate production builds (`exact_duplicate_row`), the biggest number-changer
+## 1. Repeated production builds (`suspected_duplicate_build`), the biggest number-changer
+
+> **Changed in Phase 2 (see DECISIONS D-002).** Phase 1 removed these rows. The Phase 2 stock investigation showed the parts for them *were* consumed, so they are now **kept and marked** `suspected_duplicate = true`, and the engine counts them by default.
 
 - **What:** 44 rows in `production_actuals.csv` are identical in every column (date, order, product, qty) to an earlier row.
 - **Where:** e.g. line 30 = line 26 (`2026-10-15, SO-101, CH-60-BB, 50`); lines 33 and 34 = line 31 (`… 150`, the same build entered three times). Other examples: lines 60, 73, 98. 16 of the 44 sit directly below their twin.
 - **How many:** 44 of 325 rows (Oct 5, Nov 33, Dec 6).
 - **Impact on "built":**
 
-  | Month | Raw | After dedupe | Final plan |
+  | Month | As filed (counted) | Without suspected duplicates | Final plan |
   | --- | ---: | ---: | ---: |
   | Oct | 8,300 | 7,800 | 17,050 |
   | Nov | **14,670** | **12,210** | 21,800 |
   | Dec (to 14th) | 5,800 | 5,350 | 25,250 |
 
-- **What we did:** kept the first occurrence and excluded each extra copy, logging the line it duplicates.
-- **Why it is safe:** the file has no batch or shift id, so two identical rows cannot be told apart. Real multiple builds on one day do exist, but always with **different** quantities (35 day + order + product combinations, e.g. `2026-11-05 SO-115 CH-90-BB`), and those are kept. Only full-row repeats are removed. If this is wrong, it understates November by 2,460 units, and the back-test doc will show both numbers.
+- **What we did (Phase 2):** kept every row; each repeat gets `suspected_duplicate = true` and a `suspected_duplicate_build` warning naming the line it repeats. Engine parameter `countSuspectedDuplicateBuilds` (default `true`) decides whether they count.
+- **Why we changed our mind:** stock tells us whether a build really happened, because a real build uses up parts. Rolling reserved stock forward (QC-passed receipts minus parts used by builds) matches the inventory snapshots on **14,343 of 14,392 rows (99.7%)** when every build row counts, and on only **13,501 (93.8%)** when the repeats are removed. So the factory used the parts for these builds: they are real builds that happen to look identical (no batch or shift id to tell them apart).
+- **What it means:** November built is **14,670** (67.3% of the 21,800 final plan), not 12,210 (56.0%). Both numbers are printed by `npm run score` for the back-test.
 
 ## 2. Duplicate PO lines (`duplicate_key`)
 

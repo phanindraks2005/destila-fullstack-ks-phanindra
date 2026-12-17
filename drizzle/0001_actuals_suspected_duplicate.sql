@@ -1,0 +1,1 @@
+ALTER TABLE "production_actuals" ADD COLUMN "suspected_duplicate" boolean DEFAULT false NOT NULL;

@@ -232,6 +232,26 @@ function flagFuture<T extends { sourceLine: number }>(
   }
 }
 
+/**
+ * Mark (do not drop) production rows identical to an earlier row. The first copy stays
+ * unmarked; each later copy gets suspectedDuplicate = true and an issue naming its twin.
+ */
+function markSuspectedDuplicates(log: IssueLog, rows: Actual[]): Actual[] {
+  const firstLine = new Map<string, number>();
+  return rows.map((r) => {
+    const key = `${r.buildDate}|${r.soId}|${r.fgCode}|${r.builtQty}`;
+    const first = firstLine.get(key);
+    if (first === undefined) {
+      firstLine.set(key, r.sourceLine);
+      return { ...r, suspectedDuplicate: false };
+    }
+    log.add(issue("suspected_duplicate_build", "production_actuals", rowRef(undefined, r.sourceLine),
+      `Identical to line ${first}: ${r.buildDate} ${r.soId} ${r.fgCode} built ${r.builtQty}`,
+      "Kept, marked suspected_duplicate = true. Stock snapshots show its parts were consumed, so the engine counts it by default"));
+    return { ...r, suspectedDuplicate: true };
+  });
+}
+
 // ---------------------------------------------------------------------------------
 // The pipeline
 // ---------------------------------------------------------------------------------
@@ -407,11 +427,12 @@ export function cleanAll(raw: RawTables): CleanResult {
   actuals = log.keep(dropUnknownReferences("production_actuals", actuals, "soId", soIds, "sales_orders", actKey));
   actuals = log.keep(dropUnknownReferences("production_actuals", actuals, "fgCode", ids(products, (p) => p.productCode), "products", actKey));
   actuals = log.keep(dropQtyOutOfRange("production_actuals", actuals, "builtQty", 1, actKey));
-  // Same day + order + product + qty twice = the same build typed in twice. Several
-  // builds of the same order on one day DO happen (different quantities), so only
-  // fully identical rows are treated as duplicates.
-  actuals = log.keep(dedupeExactRows("production_actuals", actuals,
-    (r) => `${r.buildDate} ${r.soId} ${r.fgCode} built ${r.builtQty}`));
+  // Fully identical rows (same day + order + product + qty) LOOK like double entry, but
+  // the inventory ledger shows the parts for them were consumed (stock snapshots match
+  // receipts minus builds in 99.7% of rows only when these rows are counted; 93.8% when
+  // they are dropped). So they are KEPT and marked; the engine decides whether to count
+  // them (parameter countSuspectedDuplicateBuilds). See docs/DECISIONS.md.
+  actuals = markSuspectedDuplicates(log, actuals);
   flagFuture(log, "production_actuals", actuals, "build_date", (r) => r.buildDate, actKey);
 
   const plannedDays = ids(plan, (r) => `${r.buildDate}/${r.soId}/${r.fgCode}`);

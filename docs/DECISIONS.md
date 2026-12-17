@@ -1,0 +1,220 @@
+# Decisions
+
+One entry per non-obvious choice. Each gives the decision, why (with numbers from the data), the alternatives considered, and the impact.
+Ids are permanent. A reversed decision gets a new entry that points back to the old one.
+
+---
+
+## D-001 · "As of a date" means the start of that day
+
+- **Decision:** On date D the engine knows every event dated **before** D (PO created, approved, GRN, QC check, build). It also knows the inventory snapshot dated D or earlier. Current-state columns (`po.status`, `received_qty`, …) are never read.
+- **Why:** Snapshots dated D reconcile with QC checks dated < D and builds dated < D (D-003), so a snapshot shows the state at the start of its day. Treating "≤ D" as known would leak same-day receipts and builds into a score meant for the morning of D.
+- **Alternatives:** End of day (≤ D) for everything: leaks one day of the future and breaks the stock reconciliation. Using the current-state columns: leaks the whole future.
+- **Impact:** A build on 15 Dec does not count in a score as of 15 Dec. A test checks that adding future rows (POs, approvals, receipts, QC, builds, snapshots) leaves the score unchanged to the last digit.
+
+## D-002 · Repeated production rows are real builds (reverses Phase 1)
+
+- **Decision:** The 44 production rows identical to an earlier row are kept, marked `suspected_duplicate = true`, and **counted** by default (`countSuspectedDuplicateBuilds = true`).
+- **Why:** A real build uses up parts. The reserved-stock ledger (QC-passed receipts − parts used by builds) matches the inventory snapshots on **14,343 of 14,392 rows (99.7%)** when the repeats count, and on **13,501 (93.8%)** when they are removed. The parts were consumed.
+- **Alternatives:** Drop them (Phase 1): contradicted by stock. Flag them without a switch: hides a judgement call that changes November by 2,460 units.
+- **Impact:** November built is **14,670** (67.3% of 21,800), not 12,210 (56.0%). The CLI prints both. Migration `0001` adds the column; the rule is `suspected_duplicate_build` (warning).
+
+## D-003 · Stock = rolled-forward ledger + snapshot surplus
+
+- **Decision:**
+  - **Reserved stock** for (order, part) on day D = max(0, ledger(D) + surplus).
+    - ledger(D) = QC-passed qty of that order's receipts checked before D − Σ built × qty-per-unit of its builds before D.
+    - surplus = max(0, snapshot qty − ledger on the snapshot's date), taken from the latest snapshot on or before D.
+  - **Free stock** (rows with no order) is taken from the latest snapshot as is.
+- **Why:**
+  - The ledger explains 99.7% of snapshot rows exactly.
+  - Snapshots **miss 789** (date, part, order) rows where the ledger holds stock for an active order (e.g. SO-101 RM-BKP-60, 1,200). On 15 Dec, 88 such rows are rebuilt.
+  - All 49 mismatches are snapshot **above** the ledger: opening stock with no receipt, e.g. SO-127 RM-PCB-BLDC 200. The surplus term keeps it (8 rows on 15 Dec).
+  - Free stock (10 consumables, 20,000–60,000 units) has no receipts to roll forward.
+- **Alternatives:** Snapshot only: loses 789 rows of real stock and is stale between snapshot dates. Ledger only: loses opening stock.
+- **Impact:** Stock can be computed for any as-of date, not just snapshot dates. The score notes say how many rows were rebuilt.
+
+## D-004 · Fairness: always score the month's final plan
+
+- **Decision:** For each month the operative plan is its **final** version. With no final version (January), it is the latest draft. Later drafts never change a month that has a final plan. Plan changes are reported separately, not scored.
+- **Why:** The brief's rule: moving a hard build out of the month must not raise this month's score. December has `2026-12 final` (25,250 units); November `2026-11 final` (21,800).
+- **Alternatives:** The latest version, final or draft: rewards re-planning. A union of all versions: double counts.
+- **Impact:** A test moves a blocked line to January in a later draft; December stays at 100 planned units and the same score.
+
+## D-005 · Real builds fill plan lines first-in-first-out; "on time" is per line
+
+- **Decision:** Each real build (before the as-of date) fills the earliest unfilled plan line of the same order and product, across all operative months. It counts **on time** if built on or before that line's date. A past-due line scores only what was built on time; it can no longer gain. Its remaining units still use up parts (D-015).
+- **Why:** Builds have no plan-line id. 102 of 281 builds happened on days with no plan line for that product, so an exact-date match would throw them away. FIFO is the natural "work through the backlog" order.
+- **Alternatives:** Match by exact date: loses a third of the builds. Match by month only: cannot tell on time from late.
+- **Impact:** November measured after the fact: **7,510** units on time against plan lines (34.4%) and 11,520 built within the month (52.8%). The rest of November's 14,670 builds filled October backlog or lines outside the final plan.
+
+## D-006 · Supplier delays learned with survival analysis (open POs count)
+
+- **Decision:**
+  - Delay = first GRN − promised date, learned per supplier with **Kaplan-Meier**.
+  - An open approved line counts as "at least (as-of − 1 − promised) days late", a censored observation.
+  - The same method is used for lead time, approval wait, QC wait and the split-delivery gap.
+- **Why:** Using delivered lines only is biased early. Among delivered lines, POs created in December show a median delay of **3 days** against **9–13** for older months, only because the late December ones have not arrived yet.
+- **Alternatives:** Delivered-only medians (biased); a parametric fit such as log-normal (the data is lumpy, with long tails up to 90 days).
+- **Impact:** Delays are later and more honest. Sunrise Glass: p50 16, p90 91 days late. Eastline Glass: p50 23, p90 76.
+
+## D-007 · Each supplier is shrunk toward its lane, k = 20
+
+- **Decision:** The delay, lead time and rejected share used for a supplier are a mix: its own history with weight n / (n + 20), and its lane's (Domestic / Import) history for the rest. Approval waits shrink each buyer toward all buyers the same way.
+- **Why:** History ranges from 0 deliveries (7 suppliers, e.g. Om Sai Packaging) to 185 (Riddhi Siddhi Cartons). A supplier with 10 deliveries should not get its own extreme tail. One with 160 has earned its own.
+- **Alternatives:** Own history only (wild for small n, empty for 7 suppliers); lane only (throws away the Eastline 23 vs Ganga Wires 7 difference).
+- **Impact:** k = 5 → 26.05%, k = 20 → 26.20%, k = 80 → 26.59% for December. Low sensitivity, kept as a documented knob.
+
+## D-008 · A late PO is sampled from the late part of its supplier's history
+
+- **Decision:** For a PO already X days past its promise, the delay is drawn from that supplier's distribution **conditioned on delay ≥ X**. If X is beyond anything ever seen, an exponential tail (mean 14 days) is used. The same conditioning applies to approval waits, QC waits and split-delivery balances.
+- **Why:** A PO 40 days late is not a fresh coin flip. Checked against history: for POs already 30+ days late on 1 Nov, the model expected 43.7 of 60 to arrive within 30 days; **34 did**. On 15 Oct it expected 35.6 of 56 and 37 did. For POs 0–15 days late on 1 Nov it expected 88.3 of 116 and 87 did.
+- **Alternatives:** Ignore age (every open PO arrives "about on time"): far too optimistic for the 50–70-day-late glass and PCB POs that drive December.
+- **Impact:** The PO age is what makes the long-overdue glass, bracket and PCB POs the top of the chase list.
+
+## D-009 · Lines on one PO are correlated (ρ learned), not "one truck"
+
+- **Decision:** Each PO draws one shared random shock. Each line mixes it with its own shock using a **Gaussian copula**, with correlation ρ learned from history: the delays of the first two delivered lines of each multi-line PO. ρ = **0.20** on 15 Dec, **0.26** on 1 Nov, capped at 0.9.
+- **Why (push-back on the brief):** The brief suggested one arrival date per PO. The data says otherwise: only **16 of 397** multi-line POs had all first deliveries on the same day, and only **74 of 499** share one promise date. The measured delay correlation inside a PO is 0.19.
+- **Alternatives:** One date per PO (contradicted by the data); fully independent lines (ignores the 0.2 that is there).
+- **Impact:** Small on the total (ρ = 0 → 26.23%, ρ = 0.5 → 26.22%). It matters for single products whose parts sit on one PO, and a test checks that.
+
+## D-010 · Split deliveries: a share now, the balance later
+
+- **Decision:** With the learned probability (26% of delivered lines), a line's first delivery is a sampled share of the ordered qty (median 60%) and the balance follows after a sampled gap (p50 13 days, p90 47). A line already partly received waits only for its balance, with the gap conditioned on how long it has waited (D-008).
+- **Why:** 82 lines were partly received on the data's "today", and 41 inbox items read "Balance quantity pending". Treating each line as one delivery would overstate early supply.
+- **Alternatives:** Ignore splits (optimistic); deterministic 60/40 (hides the spread).
+- **Impact:** Lowers early-month supply where parts are tight. Shows in reasons as "378 of 630 received on 16 Oct, the other 252 still to come".
+
+## D-011 · Unapproved POs: wait for approval, then only extra waiting pushes the promise
+
+- **Decision:** For an unapproved PO, the approval wait is sampled from its buyer's history, conditioned on the time already waited. The supplier's promise moves by the wait **beyond that buyer's median** (1 day).
+- **Why:** Promise dates are set when the PO is raised and already assume a normal approval. Approval waits are short (p50 1 day) with a long tail (p90 17–18 days). Delay correlates with approval wait (0.30), so a long wait does push delivery. On 15 Dec, 82 open lines are unapproved, some for 70+ days.
+- **Alternatives:** Add the full approval wait (double counts the normal 1 day); ignore approval (misses the 70-day-old PO-4785).
+- **Impact:** "Approve PO" actions show real gains: PO-5247 +72 units, PO-4785 +33 units.
+
+## D-012 · Quality check takes time and rejects a share
+
+- **Decision:** Every delivery becomes usable after a sampled QC wait (p50 2 days, p90 3), minus a sampled rejected share (supplier mixed with lane, D-007). A receipt already waiting for QC waits only for the rest, conditioned on its age. Rejected qty is not re-supplied unless a PO for it exists.
+- **Why:** The brief says a receipt is usable only after QC pass. 14% of receipts have rejections. There are 24 receipts waiting for QC on 15 Dec.
+- **Alternatives:** Instant QC (optimistic by 2 days at month end); a flat average reject rate (hides the spread).
+- **Impact:** Parts arriving in the last two days of a month rarely help that month.
+
+## D-013 · Parts nobody has ordered: assume a PO is raised today, and say which kind of gap it is
+
+- **Decision:**
+  - For each (order, part), the gap is: remaining need of plan lines up to month end − open PO qty − qty waiting for QC − reserved stock − free stock.
+  - By default (`assumeMissingPoRaisedToday`), a PO for the gap is assumed raised today with the part's usual supplier, arriving after a sampled lead time, then QC.
+  - The chase list's "raise PO" gain is what is **lost if it is not raised**.
+  - Explanations separate the two kinds of gap: "no PO raised yet" vs "still not on any PO (earlier POs were short or parts were rejected)".
+- **Why:** On 15 Dec there are **354** such gaps. Only **15** are parts never ordered (12,100 units, 12 of them on SO-128). The other **339** had a PO but are short (28,340 units). 161 of those are fully explained by rejections; many others were ordered at exactly 80% of the need (960 of 1,200, 1,600 of 2,000). The company's own inbox agrees: 181 "Received, short" items and 77 "PO not raised".
+- **Alternatives:** Assume nothing arrives: 25.9% instead of 26.2%. It is pessimistic and would turn every gap into a "raise PO" action worth thousands of units, which buyers would act on anyway.
+- **Impact:** +0.3 pp on December. 11 "order the missing qty" actions in the chase list; most gaps cannot be filled in time this month (lead time 11–26 days).
+
+## D-014 · Orders are simulated independently; free stock is copied per order
+
+- **Decision:**
+  - Each sales order is simulated on its own.
+  - Allocation inside an order: stock reserved for the order → free stock → the order's own POs as they pass QC.
+  - Free stock is given in full to every order rather than shared.
+- **Why:** Every PO in the data is tagged to an order, so orders never share supply except the free pool. That pool is 10 consumables with 20,000–60,000 units each. It limited a line in 0 line-runs on 15 Dec and in 21 of about 104,000 on 1 Nov. Independence lets the chase list and what-if re-run only the one order an action touches.
+- **Alternatives:** One factory-wide allocation (orders compete for nothing real, and every chase becomes a full re-run, about 1 s × 40 candidates).
+- **Impact:** Chase list in about 1.3–3 s instead of over 40 s. If free stock ever became scarce, this would overstate supply. The engine would need a shared pool for those parts.
+
+## D-015 · Backlog uses parts first; two passes (on time, by month end)
+
+- **Decision:** Lines are served in build-date order, including the order's past-due and prior-month lines, which consume parts but cannot score on time. Two allocation passes per run:
+  - **Pass 1:** parts usable by each line's date (or today, for past-due lines). This gives the **score**.
+  - **Pass 2:** parts usable by month end. This gives "expected by month end", the measure for the back-test.
+- **Why:** The factory works the backlog first: FIFO matching shows November builds filling October lines. Ignoring backlog would hand its parts to later lines and overstate the score.
+- **Alternatives:** Ignore backlog (optimistic); only score lines in the month (the same, hidden).
+- **Impact:** December: 10,650 units were planned before 15 Dec. 2,660 were built on time, 630 late, and **7,360 are still unbuilt**. Another **13,370 units** of October and November lines are still open, and they come first in the queue for parts.
+
+## D-016 · 500 runs, fixed seed, common random numbers
+
+- **Decision:**
+  - N = 500 runs; seed 20261215.
+  - Every random draw comes from its own stream, keyed by (seed, run, item) where an item is a PO line, PO, receipt or order/part.
+  - A what-if or chase re-run therefore sees the **same** random future except where the change applies.
+- **Why:**
+  - Noise is about 0.1 pp at 500 runs (seeds give 26.20 / 26.26 / 26.20%), against a 3.8 pp P10–P90 range.
+  - Common random numbers make a +5-unit gain real, not noise. A test checks that the chase gain for "approve PO-9" equals the what-if delta to 9 decimals.
+- **Alternatives:** A shared sequential RNG (any change reshuffles every draw, so deltas become noise); 1,000+ runs (2× slower, no visible change).
+- **Impact:** Deterministic answers and clean deltas. Score in about 1 s, chase list in about 1.3–3 s.
+
+## D-017 · Cancelled orders out, unknown values counted in units
+
+- **Decision:** Plan lines of cancelled orders are left out of the score and listed separately (December: 3 lines, 300 units, ₹0.18 cr). Order lines with no price (SO-128 / CH-60-BB, 800 units) count in units. Their value is "unknown": left out of the value score's numerator and denominator, and shown as a count.
+- **Why:** The brief's rule. A cancelled order cannot be "ready". Guessing a price for CH-60-BB would invent ₹ figures.
+- **Alternatives:** Use the product's average price for the unknown value (invented money); keep cancelled lines at zero (drags the score down for work nobody wants).
+- **Impact:** December planned = 24,950 units scored + 300 cancelled = 25,250 in the final plan.
+
+## D-018 · Totals are sums; ranges come from summed runs
+
+- **Decision:** Every parent's expected units, expected value, planned units and built units are the **sum of its children** (month = Σ days = Σ orders = Σ products = Σ plan lines). P10 / P90 are computed from the per-run totals of the lines below. Percentiles do not add, so a parent's P10 is not the sum of children's P10s.
+- **Why:** The brief: totals must add up exactly. A test checks every level of the tree and the order, product and customer views.
+- **Alternatives:** Re-derive each node from its own simulation (rounding drift); add up percentiles (wrong).
+- **Impact:** The same number appears on every screen.
+
+## D-019 · The chase list ranks by marginal gain from a re-run
+
+- **Decision:**
+  - Candidates come from the base run: for each upcoming line that loses units, the parts that limited it in ≥ 5% of runs, and the action fitting each part's state.
+  - Candidates are pre-ranked by units lost × share of runs blamed; the top 60 are re-simulated with the fix.
+  - **Gain** = extra expected units on time this month (and ₹), measured one action at a time.
+  - The fixes:
+    - **approve PO:** approved today;
+    - **chase supplier:** every open line of the PO arrives on max(promised, today + 2), then QC;
+    - **clear QC:** usable today;
+    - **approve BOM:** product unblocked;
+    - **raise PO:** see D-013.
+- **Why:** The brief asks for marginal gain, not "worst first". A PO can be very late yet not matter (another part binds), and the re-run catches that.
+- **Alternatives:** Rank by days late or value at risk (the inbox's view): it counts parts that would not unblock anything.
+- **Impact:** Gains are **not additive**: two actions on the same order can each claim the same units. "Chase supplier" is an upper bound (a phone call cannot guarantee two days). Both caveats are in the report.
+
+## D-020 · Who owns each action
+
+- **Decision:** Owners come from `people.csv`:
+  - **approve PO** → the Purchase head;
+  - **chase supplier** → the PO's own buyer;
+  - **raise / order missing qty** → the buyer who most often buys that part;
+  - **clear QC** → the IQC inspector;
+  - **approve BOM** → the NPD head.
+- **Why:** These match the roles in `people.csv` and the inbox's own owners: "PO awaiting approval" → Manish Gupta (Purchase head), "In quality check" → Anjali Verma (IQC inspector), "BOM not approved" → Tarun Joshi (NPD head).
+- **Alternatives:** For raise PO, the inbox names the Purchase head. The brief says "the usual buyer", and the buyer is who actually places the order, so we follow the brief.
+- **Impact:** Every action in the December top 10 has a named owner. A test checks there is no "Unassigned".
+
+## D-021 · Caching and dynamic routes
+
+- **Decision:**
+  - The engine's input is loaded once per server process; it changes only on re-seed.
+  - Prepared scores are cached per (as-of, month, parameters) in an LRU of 8. The chase list is memoised on its prepared score.
+  - API routes call `await connection()`, so they always run at request time. `next build` never touches the database, and the build passes with `DATABASE_URL` unset.
+  - PGlite is a server external package.
+- **Why:**
+  - A score takes about 1 s and a chase list about 1.3–3 s; a cached request takes about 0.1 s.
+  - With `cacheComponents` on, the old `export const dynamic` is not allowed, and `connection()` is the documented replacement.
+  - An LRU of 8 holds a few as-of dates and months without growing unbounded: each entry holds every run.
+- **Alternatives:** `use cache` with a cache life (the data does not change by time, only by re-seed); no cache (1–3 s on every request).
+- **Impact:** First request about 2.4 s, then about 0.1 s. A re-seed needs a server restart to clear the cache.
+
+## D-022 · Execution factor hook, left at 1.0
+
+- **Decision:** `executionFactor` multiplies simulated (not yet built) units. Default 1.0: parts are the only limit.
+- **Why:** The brief: add the calibration hook, do not tune yet. The back-test gap (report) is the evidence Phase 3 will tune on.
+- **Alternatives:** Tune now (forbidden in Phase 2); no hook (Phase 3 would have to change the maths).
+- **Impact:** None yet.
+
+## D-023 · A PO line is closed after its second delivery
+
+- **Decision:** A line with two receipts is treated as closed even if a few units short.
+- **Why:** No line in the data was ever delivered in three parts. Short second deliveries are "short supply", not "still coming".
+- **Alternatives:** Keep waiting for the last units (would invent a third delivery the data never shows).
+- **Impact:** The shortfall shows up as an "order the missing qty" gap (D-013) instead of a phantom delivery.
+
+## D-024 · Two small dependencies added
+
+- **Decision:** Added `zod` (request validation in API routes) and `server-only` (stops the cached database module from being imported into client code).
+- **Why:** `zod` was already in the tree through other packages, and a hand-written validator for the what-if union would be longer and weaker. `server-only` is Next.js's own guard.
+- **Alternatives:** Hand-written validation.
+- **Impact:** Bad input returns 400 with the field that failed. A month with no plan returns 404.

@@ -21,6 +21,7 @@ export const RULES = {
   // ----- generic (any table) -----
   invalid_value: { severity: "error", checks: "A required value is empty, not a number, not a real date, or not an allowed value." },
   exact_duplicate_row: { severity: "error", checks: "Two rows are identical in every column." },
+  suspected_duplicate_build: { severity: "warning", checks: "A production row is identical to an earlier one (same day, order, product, qty): possible double entry, kept and marked." },
   duplicate_key: { severity: "error", checks: "Two rows share the same id and are identical in every column." },
   conflicting_duplicate_key: { severity: "error", checks: "Two rows share the same id but disagree on other columns." },
   unknown_reference: { severity: "error", checks: "A row points to an id that does not exist in the parent table (customer, vendor, person, product, order, PO, receipt)." },

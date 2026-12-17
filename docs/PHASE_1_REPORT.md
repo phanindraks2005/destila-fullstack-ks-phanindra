@@ -79,7 +79,7 @@ Severity: `error` = row excluded, `warning` = kept but suspicious, `info` = kept
 
 | Issue type | Table | Count | Action |
 | --- | --- | ---: | --- |
-| exact_duplicate_row | production_actuals | 44 | excluded extra copies, first kept (Nov built 14,670 → 12,210) |
+| exact_duplicate_row | production_actuals | 44 | excluded extra copies, first kept (Nov built 14,670 → 12,210). **Reversed in Phase 2:** now `suspected_duplicate_build`, kept and marked (DECISIONS D-002) |
 | duplicate_key | purchase_order_lines | 5 | excluded identical repeated ids (last 5 lines of file) |
 | receipt_missing_gate_date | receipts | 346 | kept, gate_date NULL; grn_date used |
 | receipt_gate_after_grn | receipts | 6 | gate_date set NULL (original value in the issue) |
@@ -187,7 +187,7 @@ npm run lint
    The first real `docker compose up` is the remaining risk.
 2. **PGlite** (`@electric-sql/pglite`, npm, dev dependency) was added as a no-Docker fallback. `DATABASE_URL=pglite://…` switches the driver. Postgres in Docker stays the main path.
 3. **`postgres:16-alpine`** rather than `postgres:16`: same major version, smaller image.
-4. **Exact duplicate builds are treated as double entry.** The file has no batch id, so this is a judgement call. It moves November from 14,670 to 12,210 built. Different-qty builds on the same day are kept.
+4. **(Reversed in Phase 2, see DECISIONS D-002.)** **Exact duplicate builds are treated as double entry.** The file has no batch id, so this is a judgement call. It moves November from 14,670 to 12,210 built. Different-qty builds on the same day are kept.
 5. **Impossible gate dates are set to NULL**, not swapped with GRN. GRN is the date we trust.
 6. **Cancelled SO-113 and SO-128's unordered CH-60-BB plan lines are kept in the DB.** Whether the score counts them is a Phase 2 decision. My default: exclude cancelled orders; count SO-128 / CH-60-BB with value "unknown".
 7. **Seed on every container start** (`SEED_ON_START=true`): it is idempotent and makes `docker compose up` always reflect the CSVs. Set it to `false` to skip.

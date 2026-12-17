@@ -12,8 +12,8 @@ async function main() {
   try {
     console.log("Load stats:");
     console.table(await q(`SELECT table_name, rows_in_file, rows_loaded, rows_excluded FROM load_stats ORDER BY table_name`));
-    console.log("Built qty per month (after removing duplicate rows):");
-    console.table(await q(`SELECT to_char(build_date, 'YYYY-MM') AS month, SUM(built_qty)::int AS built FROM production_actuals GROUP BY 1 ORDER BY 1`));
+    console.log("Built qty per month (as filed, and without rows marked suspected_duplicate):");
+    console.table(await q(`SELECT to_char(build_date, 'YYYY-MM') AS month, SUM(built_qty)::int AS built_as_filed, (SUM(built_qty) FILTER (WHERE NOT suspected_duplicate))::int AS built_without_suspected_duplicates FROM production_actuals GROUP BY 1 ORDER BY 1`));
     console.log("Final plan qty per month:");
     console.table(await q(`SELECT to_char(build_date, 'YYYY-MM') AS month, plan_version, SUM(planned_qty)::int AS planned FROM production_plan GROUP BY 1, 2 ORDER BY 1`));
     console.log("Data issues by table and severity:");

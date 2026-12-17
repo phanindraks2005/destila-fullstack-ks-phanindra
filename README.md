@@ -2,8 +2,8 @@
 
 How much of this month's production plan can really be built on time, and what to chase first to raise it.
 
-> Status: **Phase 1, foundation.** Project setup, Postgres schema, and a CSV loader that cleans the data and logs every problem it finds.
-> The score engine and screens come next.
+> Status: **Phase 2, score engine.** Data loader (Phase 1) + the score engine, chase list, what-if, API and CLI.
+> Screens come next. See [docs/PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md).
 
 ## Run it
 
@@ -39,7 +39,8 @@ npm run dev                 # http://localhost:3000
 | `npm run db:setup` | Both of the above |
 | `npm run db:check` | Print row counts, built qty per month, issues per table |
 | `npm run db:generate` | Generate a new migration after changing `lib/db/schema.ts` |
-| `npm test` | Vitest (cleaning rules; the score maths later) |
+| `npm run score -- --asOf 2026-12-15 --month 2026-12` | Print the score, its P10-P90 range and the top 10 chase actions (add `--source csv` to run straight from `data/` with no database) |
+| `npm test` | Vitest: cleaning rules and the score engine (the real-data test skips when `data/` is absent) |
 | `npm run typecheck` | TypeScript strict check |
 
 ## Where things are
@@ -47,13 +48,29 @@ npm run dev                 # http://localhost:3000
 ```
 lib/db/schema.ts     Postgres schema (Drizzle), one table per CSV + data_issues + load_stats
 lib/db/client.ts     DB connection (node-postgres, or PGlite for pglite:// URLs)
+lib/db/engine-data.ts  DB rows -> engine input
 lib/data/            CSV -> clean rows + issues. Pure functions, no DB access
   rules.ts           the rule book: every check, its severity and description
   clean.ts           the pipeline: which rule runs on which table, and what it does
-scripts/             migrate, seed, db-check
+lib/engine/          the score engine. Pure TypeScript, no DB, no Next.js
+lib/server/          server-only caching + API request helpers
+app/api/             score, plan-line, chase, what-if route handlers
+scripts/             migrate, seed, db-check, score (CLI)
 tests/data/          Vitest tests for the cleaning rules
+tests/engine/        Vitest tests for the engine (fixtures + a golden real-data test)
 docs/                data notes and phase reports
 ```
+
+## API
+
+All routes read the database at request time (never at build time) and cache results per as-of date and month.
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/score?asOf=2026-12-15&month=2026-12` | Score tree month > day > order > product, views by order / product / customer, every plan line with reasons |
+| `GET /api/plan-line/PL-00700?asOf=2026-12-15` | One plan line: parts, POs, suppliers and why it is short |
+| `GET /api/chase?asOf=2026-12-15&month=2026-12&limit=25` | Actions ranked by extra units on time, with owner and deadline |
+| `POST /api/what-if` `{ "asOf", "month", "overrides": [...] }` | Score before / after the overrides, change per order |
 
 ## Data handling
 

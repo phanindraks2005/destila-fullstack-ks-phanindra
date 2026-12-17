@@ -73,9 +73,9 @@ const byType = (issues: Issue[], type: string) => issues.filter((i) => i.issueTy
 describe("cleanAll on a hand-made fixture", () => {
   const { tables, issues } = cleanAll(fixture());
 
-  it("removes the duplicate build but keeps a different qty on the same day", () => {
-    expect(tables.productionActuals.map((r) => r.builtQty)).toEqual([40, 25]);
-    expect(byType(issues, "exact_duplicate_row")).toHaveLength(1);
+  it("keeps an identical build row but marks it as a suspected duplicate", () => {
+    expect(tables.productionActuals.map((r) => [r.builtQty, r.suspectedDuplicate])).toEqual([[40, false], [40, true], [25, false]]);
+    expect(byType(issues, "suspected_duplicate_build")).toHaveLength(1);
   });
 
   it("drops the repeated PO line id and logs it", () => {
@@ -149,7 +149,7 @@ describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("cleanAll on the real data", 
   const count = (type: string) => byType(issues, type).length;
 
   it("finds the known problems", () => {
-    expect(count("exact_duplicate_row")).toBe(44);
+    expect(count("suspected_duplicate_build")).toBe(44);
     expect(count("duplicate_key")).toBe(5);
     expect(count("receipt_missing_gate_date")).toBe(346);
     expect(count("receipt_gate_after_grn")).toBe(6);
@@ -161,9 +161,9 @@ describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("cleanAll on the real data", 
     expect(count("plan_on_cancelled_so")).toBe(3);
   });
 
-  it("November built qty is 12,210 after removing duplicates (14,670 raw)", () => {
-    const nov = (rows: { buildDate: string; builtQty: number }[]) =>
-      rows.filter((r) => r.buildDate.startsWith("2026-11")).reduce((a, r) => a + r.builtQty, 0);
+  it("November built qty: 14,670 as filed, 12,210 without the suspected duplicates", () => {
+    const nov = (rows: { buildDate: string; builtQty: number; suspectedDuplicate?: boolean }[]) =>
+      rows.filter((r) => r.buildDate.startsWith("2026-11") && !r.suspectedDuplicate).reduce((a, r) => a + r.builtQty, 0);
     const rawNov = raw.productionActuals
       .filter((r) => r.values.build_date.startsWith("2026-11"))
       .reduce((a, r) => a + Number(r.values.built_qty), 0);
@@ -171,8 +171,8 @@ describe.skipIf(!existsSync(`${DATA_DIR}/tables`))("cleanAll on the real data", 
     expect(nov(tables.productionActuals)).toBe(12210);
   });
 
-  it("only actuals and PO lines lose rows", () => {
-    expect(tables.productionActuals).toHaveLength(281);
+  it("only PO lines lose rows (actuals keep all 325, 44 marked)", () => {
+    expect(tables.productionActuals).toHaveLength(325);
     expect(tables.purchaseOrderLines).toHaveLength(2159);
     expect(tables.receipts).toHaveLength(2196);
     expect(tables.inventorySnapshots).toHaveLength(14512);
