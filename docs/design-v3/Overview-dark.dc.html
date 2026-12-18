@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C Readiness ring</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0b10}
+a{color:#d4ff3a}a:hover{color:#f3f2f7}
+.m{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums}
+.btn{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0a0b10;color:#f3f2f7;font-family:'Archivo',sans-serif;display:flex">
+  <nav aria-label="Main" style="width:216px;flex:none;padding:26px 14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #1d1e29">
+    <div style="display:flex;align-items:center;gap:9px;padding:0 10px 26px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="#2a2b38" stroke-width="3.5"></circle><path d="M11 3 A8 8 0 0 1 18.6 13.5" fill="none" stroke="#d4ff3a" stroke-width="3.5"></path></svg>
+      <span style="font-weight:800;font-size:19px;font-stretch:88%;letter-spacing:-.01em">destila</span>
+    </div>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;background:#161722;color:#f3f2f7;text-decoration:none;font-weight:600;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 14l4-4"></path><path d="M3.3 19a9 9 0 1 1 17.4 0"></path></svg>Today</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6l2 2 4-4"></path><path d="M3 16l2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 16h8"></path></svg>Action plan</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"></path><path d="M8.5 2h7"></path></svg>What-if</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"></path></svg>Problems inbox</a>
+    <a href="Suppliers.dc.html" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21V9l6 4V9l6 4V5l6 4v12z"></path></svg>Suppliers</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg>How it works</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"></path><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"></path></svg>Data quality</a>
+  </nav>
+  <main style="flex:1;min-width:0;padding:22px 40px;display:flex;flex-direction:column;gap:14px">
+    <header style="display:flex;justify-content:space-between;align-items:center;height:38px;gap:16px">
+      <div class="m" style="color:#a8a1b3;white-space:nowrap">Tue 15 Dec 2026 <span style="color:#5d5868">/</span> <span style="color:#f3f2f7">December plan, final</span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a href="Search.dc.html" style="width:310px;height:38px;box-sizing:border-box;border:1px solid #23242f;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#8d8698;text-decoration:none;font-size:14px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>Search POs, orders, suppliers<span class="m" style="margin-left:auto;border:1px solid #23242f;border-radius:5px;padding:2px 6px;font-size:11px;white-space:nowrap">Ctrl K</span></a>
+        <div style="display:flex;gap:2px;border:1px solid #23242f;border-radius:8px;padding:3px;font-size:14px">
+          <span style="padding:6px 12px;color:#8d8698">Oct</span><span style="padding:6px 12px;color:#8d8698">Nov</span><span style="padding:6px 12px;border-radius:6px;background:#f3f2f7;color:#0a0b10;font-weight:700">Dec</span><span style="padding:6px 12px;color:#8d8698">Jan draft</span>
+        </div>
+        <button type="button" class="btn" aria-label="Switch to light theme" title="Light theme, for projectors and calls" style="width:38px;height:38px;border-radius:8px;border:1px solid #23242f;background:transparent;color:#a8a1b3;display:flex;align-items:center;justify-content:center;padding:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+      </div>
+    </header>
+    <section aria-label="Needs attention" style="display:flex;align-items:center;height:56px;border:1px solid #1d1e29;border-radius:12px;background:#0f1017">
+      <div class="m" style="color:#e08a72;padding:0 18px;border-right:1px solid #1d1e29;height:100%;display:flex;align-items:center;flex:none;line-height:1.3">Needs<br>attention</div>
+      <sc-for list="{{alerts}}" as="al" hint-placeholder-count="4">
+        <a href="#" style="{{al.st}}"><span style="{{al.dot}}"></span><span style="min-width:0;line-height:1.25"><span style="display:block;font-size:14px;white-space:nowrap"><b>{{al.b}}</b> {{al.t}}</span><span style="display:block;font-size:12px;color:#8d8698;white-space:nowrap">{{al.d}}</span></span><span style="margin-left:auto;color:#8d8698;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></span></a>
+      </sc-for>
+    </section>
+    <section style="display:flex;align-items:center;gap:20px;height:318px">
+      <div style="position:relative;width:520px;height:330px;flex:none;transform:scale(.94);transform-origin:left center;margin-right:-31px">
+        <svg viewBox="0 0 520 330" width="520" height="330" role="img" aria-label="Readiness ring. Built on time 11%, expected on time 14%, at risk 43%, already lost 32%. Point at a part for details, click it to list its orders.">
+          <g transform="rotate(-90 260 165)" fill="none" stroke-width="20" pointer-events="stroke">
+            <circle cx="260" cy="165" r="132" stroke="#161722"></circle>
+            <circle cx="260" cy="165" r="132" stroke="#d4ff3a" stroke-dasharray="88.2 741.2" stroke-opacity="{{op.built}}" stroke-width="{{sw.built}}" style="cursor:pointer" onMouseEnter="{{on.built}}" onMouseLeave="{{off}}" onClick="{{pick.built}}"></circle>
+            <circle cx="260" cy="165" r="132" stroke="#7cb8d6" stroke-dasharray="113.1 716.3" stroke-dashoffset="-91.2" stroke-opacity="{{op.expected}}" stroke-width="{{sw.expected}}" style="cursor:pointer" onMouseEnter="{{on.expected}}" onMouseLeave="{{off}}" onClick="{{pick.expected}}"></circle>
+            <circle cx="260" cy="165" r="132" stroke="#e9a23b" stroke-dasharray="353.6 475.8" stroke-dashoffset="-207.3" stroke-opacity="{{op.risk}}" stroke-width="{{sw.risk}}" style="cursor:pointer" onMouseEnter="{{on.risk}}" onMouseLeave="{{off}}" onClick="{{pick.risk}}"></circle>
+            <circle cx="260" cy="165" r="132" stroke="#c9785f" stroke-dasharray="262.4 567" stroke-dashoffset="-563.9" stroke-opacity="{{op.lost}}" stroke-width="{{sw.lost}}" style="cursor:pointer" onMouseEnter="{{on.lost}}" onMouseLeave="{{off}}" onClick="{{pick.lost}}"></circle>
+          </g>
+          <g stroke="#4a4757" stroke-width="1" fill="none"><path d="M305 41 L330 22 H372"></path><path d="M383 108 L404 92 H446"></path><path d="M290 296 L304 316 H344"></path><path d="M142 103 L118 86 H76"></path></g>
+        </svg>
+        <div style="position:absolute;left:376px;top:8px" class="n"><div class="m" style="color:#d4ff3a">Built on time</div><div style="font-size:15px">2,660 · 11%</div></div>
+        <div style="position:absolute;left:450px;top:78px;white-space:nowrap" class="n"><div class="m" style="color:#7cb8d6">Expected</div><div style="font-size:15px">3,490 · 14%</div></div>
+        <div style="position:absolute;left:348px;top:302px;white-space:nowrap" class="n"><div class="m" style="color:#e9a23b">At risk</div><div style="font-size:15px">10,810 · 43%</div></div>
+        <div style="position:absolute;right:450px;top:72px;text-align:right;white-space:nowrap" class="n"><div class="m" style="color:#c9785f">Lost</div><div style="font-size:15px">7,990 · 32%</div></div>
+        <div style="position:absolute;left:150px;top:55px;width:220px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none">
+          <sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+            <div class="m" style="color:#8d8698">On time</div>
+            <div class="n" style="font-size:68px;font-weight:800;font-stretch:78%;line-height:1;letter-spacing:-.02em">24.6<span style="font-size:32px;color:#a8a1b3">%</span></div>
+            <div style="font-size:14px;color:#a8a1b3;margin-top:6px">likely 23 to 27%</div>
+            <div style="font-size:12px;color:#8d8698;margin-top:10px">Point at the ring, click to list</div>
+          </sc-if>
+          <sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+            <div class="m" style="{{hv.cs}}">{{hv.label}}</div>
+            <div class="n" style="font-size:46px;font-weight:800;font-stretch:78%;line-height:1.05">{{hv.units}}</div>
+            <div class="n" style="font-size:14px;color:#a8a1b3">units · {{hv.pct}} of the plan</div>
+            <div style="font-size:13px;line-height:1.4;margin-top:8px;max-width:200px">{{hv.text}}</div>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0;flex:1">
+        <h1 style="margin:0;font-size:42px;line-height:1.06;font-weight:800;font-stretch:84%;letter-spacing:-.01em">December will build about a quarter of its plan on time.</h1>
+        <p class="n" style="margin:0;font-size:17px;line-height:1.5;color:#a8a1b3">6,150 of 24,950 planned units. ₹17.1 crore of the plan's ₹22.8 crore is not expected on time.</p>
+        <div style="display:flex;align-items:center;gap:16px;padding:10px 0;border-top:1px solid #1d1e29;border-bottom:1px solid #1d1e29">
+          <svg width="260" height="52" viewBox="0 0 260 52" role="img" aria-label="Score since 1 December: from 27.1% down to 24.6%; the likely range narrowed from 9 points to 3.5"><path d="{{band}}" fill="#7cb8d6" fill-opacity=".16"></path><path d="{{line}}" fill="none" stroke="#f3f2f7" stroke-width="1.8"></path><circle cx="260" cy="{{lastY}}" r="3.5" fill="#d4ff3a"></circle></svg>
+          <div class="n"><div class="m" style="color:#8d8698">Score since 1 Dec</div><div style="font-size:15px;margin-top:3px">27.1% → 24.6% <span style="color:#e08a72">−2.5 pts</span></div><div style="font-size:13px;color:#8d8698">range narrowed: 9 pts → 3.5 pts</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:18px">
+          <a href="#" style="font-size:17px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:8px">Five calls today lift it to 30.9% <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
+          <button type="button" class="btn" onClick="{{copy}}" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #23242f;background:transparent;color:#f3f2f7;font-size:14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>{{copyLabel}}</button>
+        </div>
+      </div>
+    </section>
+    <section style="flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;min-height:0">
+      <div style="border:1px solid #1d1e29;border-radius:14px;padding:16px 22px;display:flex;flex-direction:column;min-height:0">
+        <sc-if value="{{showCal}}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <h2 style="margin:0;font-size:17px;font-weight:700">The month, day by day</h2>
+            <div class="m" style="display:flex;gap:14px;color:#8d8698;font-size:11px"><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:3px;background:#c9785f"></span>passed</span><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:3px;background:#e9a23b"></span>ahead</span></div>
+          </div>
+          <div class="m" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;color:#8d8698;font-size:11px"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="35">
+              <div style="{{d.style}}" onMouseEnter="{{d.enter}}" onMouseLeave="{{dayOff}}">
+                <div class="n" style="display:flex;justify-content:space-between;align-items:baseline"><span style="{{d.ns}}">{{d.n}}</span><span style="font-size:14px;font-weight:700">{{d.pct}}</span></div>
+                <div style="height:3px;background:#1d1e29;border-radius:2px;overflow:hidden"><div style="{{d.bar}}"></div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div class="n" style="margin-top:auto;padding-top:10px;border-top:1px solid #1d1e29;font-size:13px;color:#a8a1b3;min-height:20px">{{dayLine}}</div>
+        </sc-if>
+        <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <h2 style="margin:0;font-size:17px;font-weight:700"><span style="{{list.cs}}">{{list.title}}</span> · {{list.sub}}</h2>
+            <button type="button" class="btn" onClick="{{clear}}" style="border:1px solid #23242f;background:transparent;color:#a8a1b3;border-radius:7px;padding:5px 10px;font-size:13px">Back to calendar</button>
+          </div>
+          <div class="m" style="display:grid;grid-template-columns:90px minmax(0,1fr) 120px 80px;gap:12px;color:#8d8698;font-size:11px;margin-top:14px;padding-bottom:6px;border-bottom:1px solid #1d1e29"><span>Order</span><span>Customer</span><span>Share of order</span><span style="text-align:right">Units</span></div>
+          <sc-for list="{{list.rows}}" as="r" hint-placeholder-count="6">
+            <a href="#" class="n" style="display:grid;grid-template-columns:90px minmax(0,1fr) 120px 80px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #1d1e29;color:#f3f2f7;text-decoration:none;font-size:14px">
+              <span style="font-family:'JetBrains Mono',monospace">{{r.so}}</span><span>{{r.c}}</span>
+              <span style="height:4px;background:#1d1e29;border-radius:2px;overflow:hidden"><span style="{{r.bar}}"></span></span>
+              <span style="text-align:right">{{r.u}}</span>
+            </a>
+          </sc-for>
+          <div style="margin-top:auto;padding-top:8px;font-size:13px;color:#8d8698">{{list.more}}</div>
+        </sc-if>
+      </div>
+      <div style="border:1px solid #1d1e29;border-radius:14px;padding:16px 22px;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:17px;font-weight:700">Do first</h2><span class="m n" style="color:#8d8698;font-size:11px">24.6% → 30.9%</span></div>
+        <ol style="list-style:none;margin:8px 0 0;padding:0">
+          <sc-for list="{{acts}}" as="a" hint-placeholder-count="5">
+            <li style="display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #1d1e29">
+              <span class="m" style="color:#8d8698">{{a.n}}</span>
+              <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:600">{{a.t}}</span><span style="display:block;font-size:13px;color:#8d8698;margin-top:2px">{{a.o}} · <span style="{{a.us}}">{{a.u}}</span></span></span>
+              <span class="n" style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#d4ff3a">{{a.g}}</span>
+            </li>
+          </sc-for>
+        </ol>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const raw = "01,900,300 02,900,450 03,900,420 04,900,120 05,900,170 07,900,250 08,900,0 09,900,80 10,900,110 11,750,100 12,900,330 14,900,330 15,900,465 16,900,452 17,900,245 18,900,282 19,900,308 21,1100,342 22,1100,210 23,1100,224 24,1100,108 25,900,157 26,900,39 28,900,174 29,900,44 30,900,234 31,900,206";
+    const block = { 15: 'control board BLDC', 16: 'gas valve with FFD', 17: 'BLDC motor 1350', 18: 'motor mounting bracket 90', 19: 'motor mounting bracket 90', 21: 'induction glass top', 22: 'BLDC motor 1350', 23: 'toughened glass 60cm black', 24: 'toughened glass 60cm black', 25: 'toughened glass 60cm black', 26: 'toughened glass 90cm silver', 28: 'toughened glass 75cm silver', 29: 'toughened glass 75cm silver', 30: 'toughened glass 75cm silver', 31: 'toughened glass 75cm silver' };
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const map = {};
+    raw.split(' ').forEach(x => { const p = x.split(','); map[+p[0]] = { pl: +p[1], ok: +p[2] }; });
+    const base = 'height:48px;border-radius:8px;padding:6px 9px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;background:#12131b;cursor:default;';
+    const ns = 'font-size:12px;color:#8d8698';
+    const days = [{ n: '', pct: '', style: base + 'visibility:hidden', ns, bar: 'width:0', enter: () => {} }];
+    for (let d = 1; d <= 31; d++) {
+      const v = map[d];
+      if (!v) { days.push({ n: String(d), pct: '', style: base + 'background:transparent', ns: 'font-size:12px;color:#77727f', bar: 'width:0', enter: () => {} }); continue; }
+      const pct = Math.round(v.ok / v.pl * 100), past = d < 15, today = d === 15;
+      let style = base + (past ? 'color:#a8a1b3;' : '');
+      if (today) style += 'box-shadow:inset 0 0 0 1.5px #d4ff3a;';
+      if (s.hd === d) style += 'background:#1d1e29;';
+      const label = wd[(d) % 7] + ' ' + d + ' Dec';
+      const line = past ? label + ' · ' + v.pl.toLocaleString('en-IN') + ' planned · ' + v.ok + ' built on time · the day has passed'
+        : label + ' · ' + v.pl.toLocaleString('en-IN') + ' planned · about ' + v.ok + ' expected on time · held back most by ' + block[d];
+      days.push({ n: String(d), pct: pct + '%', style, ns: today ? 'font-size:12px;color:#d4ff3a;font-weight:700' : ns, bar: 'height:100%;width:' + Math.max(pct, 3) + '%;background:' + (past ? '#c9785f' : '#e9a23b'), enter: () => this.setState({ hd: d, dl: line }) });
+    }
+    const trend = [27.1, 25.7, 25.3, 24.5, 24.8, 24.2, 26.0, 25.8, 25.3, 25.4, 24.8, 24.6, 25.9, 25.3, 24.6];
+    const lo = [22.7, 21.2, 20.9, 20.2, 21.0, 20.5, 22.4, 22.3, 22.0, 21.9, 21.5, 21.6, 23.7, 23.5, 23.1];
+    const hi = [31.8, 30.2, 29.7, 28.9, 28.8, 28.0, 29.7, 29.5, 28.8, 29.2, 28.2, 27.6, 28.3, 27.5, 26.6];
+    const X = i => (i / 14 * 256 + 2).toFixed(1), Y = v => (50 - (v - 19) / 14 * 48).toFixed(1);
+    const line = trend.map((v, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(v)).join(' ');
+    const band = hi.map((v, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(v)).join(' ') + ' ' + lo.slice().reverse().map((v, i) => 'L' + X(14 - i) + ' ' + Y(v)).join(' ') + ' Z';
+    const info = {
+      built: { label: 'Built on time', units: '2,660', pct: '11%', text: 'Already built on or before their planned day.', cs: 'color:#d4ff3a' },
+      expected: { label: 'Expected on time', units: '3,490', pct: '14%', text: 'Not built yet, but every part should be there in time.', cs: 'color:#7cb8d6' },
+      risk: { label: 'At risk', units: '10,810', pct: '43%', text: 'A part is not expected in time. Biggest: glass 60cm black.', cs: 'color:#e9a23b' },
+      lost: { label: 'Already lost', units: '7,990', pct: '32%', text: 'Their day passed before they were built. 630 were built late.', cs: 'color:#c9785f' }
+    };
+    const R = (so, c, u, p, col) => ({ so, c, u: u.toLocaleString('en-IN'), bar: 'display:block;height:100%;width:' + Math.round(u / p * 100) + '%;background:' + col });
+    const lists = {
+      risk: { title: 'At risk', cs: 'color:#e9a23b', sub: '10,810 units across 21 orders', more: 'Biggest 6 of 21 orders. Click an order to see the part holding it back.', rows: [R('SO-168', 'Kitchenworks Distributors', 2081, 2150, '#e9a23b'), R('SO-167', 'Metro Modular', 1571, 2400, '#e9a23b'), R('SO-169', 'Kitchenworks Distributors', 1437, 1500, '#e9a23b'), R('SO-170', 'UrbanNest Interiors', 999, 1000, '#e9a23b'), R('SO-161', 'Metro Modular', 868, 1100, '#e9a23b'), R('SO-128', 'Kitchenworks Distributors', 800, 800, '#e9a23b')] },
+      lost: { title: 'Already lost', cs: 'color:#c9785f', sub: '7,990 units across 17 orders', more: 'Biggest 6 of 17 orders. These can still be built late.', rows: [R('SO-155', 'Aster Home Stores', 1300, 1800, '#c9785f'), R('SO-147', 'Homeline Retail', 1180, 1350, '#c9785f'), R('SO-172', 'BuildRight Projects', 1050, 1600, '#c9785f'), R('SO-149', 'UrbanNest Interiors', 1000, 1000, '#c9785f'), R('SO-159', 'Homeline Retail', 800, 1300, '#c9785f'), R('SO-145', 'Aster Home Stores', 600, 600, '#c9785f')] },
+      expected: { title: 'Expected on time', cs: 'color:#7cb8d6', sub: '3,490 units across 16 orders', more: 'Biggest 6 of 16 orders.', rows: [R('SO-167', 'Metro Modular', 779, 2400, '#7cb8d6'), R('SO-156', 'Kitchenworks Distributors', 716, 1150, '#7cb8d6'), R('SO-165', 'Kitchenworks Distributors', 601, 800, '#7cb8d6'), R('SO-174', 'Aster Home Stores', 339, 400, '#7cb8d6'), R('SO-166', 'Homeline Retail', 261, 700, '#7cb8d6'), R('SO-161', 'Metro Modular', 232, 1100, '#7cb8d6')] },
+      built: { title: 'Built on time', cs: 'color:#d4ff3a', sub: '2,660 units across 9 orders', more: 'Biggest 6 of 9 orders.', rows: [R('SO-146', 'Kitchenworks Distributors', 550, 800, '#d4ff3a'), R('SO-157', 'BuildRight Projects', 520, 1000, '#d4ff3a'), R('SO-151', 'BuildRight Projects', 520, 850, '#d4ff3a'), R('SO-159', 'Homeline Retail', 500, 1300, '#d4ff3a'), R('SO-166', 'Homeline Retail', 250, 700, '#d4ff3a'), R('SO-160', 'Metro Modular', 100, 400, '#d4ff3a')] }
+    };
+    const h = s.hover, sel = s.sel;
+    const op = {}, sw = {}, on = {}, pick = {};
+    ['built', 'expected', 'risk', 'lost'].forEach(k => {
+      const focus = h || sel;
+      op[k] = !focus || focus === k ? 1 : 0.25; sw[k] = focus === k ? 26 : 20;
+      on[k] = () => this.setState({ hover: k }); pick[k] = () => this.setState({ sel: k });
+    });
+    const ast = 'flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;color:#f3f2f7;text-decoration:none;';
+    const dot = c => 'width:8px;height:8px;border-radius:50%;flex:none;background:' + c;
+    const alerts = [
+      { b: '3 actions', t: 'due today or late', d: 'Action plan', st: ast + 'border-right:1px solid #1d1e29', dot: dot('#e08a72') },
+      { b: '2 POs', t: 'not approved', d: 'PO-4785, PO-4800 · 70+ days', st: ast + 'border-right:1px solid #1d1e29', dot: dot('#e08a72') },
+      { b: '90 critical', t: 'problems', d: 'Problems inbox', st: ast + 'border-right:1px solid #1d1e29', dot: dot('#e9a23b') },
+      { b: 'SO-113', t: 'still in the plan', d: 'cancelled · 300 units', st: ast, dot: dot('#e9a23b') }
+    ];
+    const t = 'color:#d4ff3a', l = 'color:#e08a72', w = 'color:#a8a1b3';
+    const acts = [
+      { n: '01', t: 'Chase Sunrise Glass Works to ship PO-4827', o: 'Rohan Mehta', u: 'today', us: t, g: '+682' },
+      { n: '02', t: 'Chase Shenzhen Brightway PCB, PO-4919', o: 'Rohan Mehta', u: 'late', us: l, g: '+389' },
+      { n: '03', t: 'Chase Patel Precision Parts, PO-4804', o: 'Arjun Bhatia', u: 'late', us: l, g: '+244' },
+      { n: '04', t: 'Chase Hanbit Controls, PO-4931', o: 'Arjun Bhatia', u: 'this week', us: w, g: '+92' },
+      { n: '05', t: 'Chase Shakti Sheet Metal, PO-4855', o: 'Kavya Nair', u: 'this week', us: w, g: '+143' }
+    ];
+    return {
+      days, acts, alerts, op, sw, on, pick, line, band, lastY: Y(24.6),
+      idle: !h, busy: !!h, hv: h ? info[h] : info.built,
+      off: () => this.setState({ hover: null }),
+      showCal: !sel, showList: !!sel, list: lists[sel || 'risk'], clear: () => this.setState({ sel: null }),
+      dayLine: s.dl || 'Point at a day to see what holds it back.', dayOff: () => this.setState({ hd: null, dl: null }),
+      copy: () => this.setState({ copied: true }), copyLabel: s.copied ? 'Brief copied' : "Copy today's brief"
+    };
+  }
+}
+</script>
+</body>
+</html>

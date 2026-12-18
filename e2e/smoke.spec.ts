@@ -3,13 +3,14 @@ import { VIEW, expectNoErrorState, watchErrors } from "./helpers";
 
 // One smoke test per screen: it loads, its one big sentence is right, nothing errors.
 const SCREENS = [
-  { name: "Month overview", path: `/?${VIEW}`, h1: "December: about 25% of the plan will be built on time." },
-  { name: "Month overview, January draft", path: "/?month=2027-01&asOf=2026-12-15", h1: /^January \(draft plan\): about \d+% of it could be built on time\.$/ },
+  { name: "Month overview", path: `/?${VIEW}`, h1: "December will build about a quarter of its plan on time." },
+  { name: "Month overview, January draft", path: "/?month=2027-01&asOf=2026-12-15", h1: /^January's draft plan: about .+ of it could be built on time\.$/ },
   { name: "Action plan", path: `/actions?${VIEW}`, h1: "Do these 5: December goes from 24.6% to 30.9%." },
   { name: "What-if", path: `/what-if?${VIEW}`, h1: "What if something changes? December is at 24.6% today." },
   { name: "How the score works", path: `/how-it-works?${VIEW}`, h1: "On 1 Nov the score said 35.9% of November would be built on time. 34.4% was." },
-  { name: "Problems inbox", path: `/inbox?${VIEW}`, h1: "Products worth ₹34.8 crore are waiting on 518 part problems." },
-  { name: "Problems inbox, my work", path: `/inbox?${VIEW}&mode=work&owner=Kavya+Nair`, h1: /^Kavya Nair: 98 problems holding up products worth ₹[\d.]+ crore\. Call .+ first\.$/ },
+  { name: "Problems inbox", path: `/inbox?${VIEW}`, h1: "₹34.8 crore of products are waiting on 518 part problems." },
+  { name: "Problems inbox, my work", path: `/inbox?${VIEW}&mode=work&owner=Kavya+Nair`, h1: /^98 problems wait on you\. \d+ (is|are) critical\.\s*Call .+ first\.$/ },
+  { name: "Suppliers", path: `/suppliers?${VIEW}`, h1: "Promised dates are rarely kept. Plan on the real ones." },
   { name: "Data quality", path: `/data-quality?${VIEW}`, h1: "865 data problems found and handled. Nothing was changed silently." },
 ];
 

@@ -1,64 +1,17 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Initials, UrgencyBadge } from "@/components/actions/bits";
-import { actionText, urgencyOf } from "@/lib/ui/copy";
-import { addDays, day, monthName, pct, plural, rupees, signedUnits, units } from "@/lib/ui/format";
+import { ArrowRight } from "lucide-react";
+import { URGENCY_WORD, actionText, urgencyOf, type Urgency } from "@/lib/ui/copy";
+import { addDays, day, monthName, plural, rupees, signedUnits, units } from "@/lib/ui/format";
 import { href, type View } from "@/lib/ui/params";
+import { cn } from "@/lib/utils";
 import type { ChaseAction, ChasePlan } from "@/lib/engine/types";
 
-/** Final plans: the first steps of the action plan and where five of them take the month. */
-export function FirstActions({ plan, view }: { plan: ChasePlan; view: View }) {
-  if (!plan.steps.length)
-    return (
-      <section aria-labelledby="first">
-        <h2 id="first" className="text-2xl font-semibold tracking-tight">
-          What to do first
-        </h2>
-        <p className="mt-2 text-base text-muted-foreground">No action left this month would add a unit on time.</p>
-      </section>
-    );
-  const n = Math.min(5, plan.steps.length);
-  const fifth = plan.steps[n - 1];
-  return (
-    <section aria-labelledby="first">
-      <h2 id="first" className="text-2xl font-semibold tracking-tight">
-        What to do first
-      </h2>
-      <p className="mt-1 text-xl">
-        Do these {n}: {monthName(plan.month)} goes from <span className="font-semibold">{pct(plan.start.score)}</span> to{" "}
-        <span className="font-semibold">{pct(fifth.cumulativeScore)}</span>.
-      </p>
-      <p className="mt-1 text-base text-muted-foreground">Each gain counts the steps above it as done, so the gains add up.</p>
-      <ol className="mt-4 divide-y divide-border border-y border-border">
-        {plan.steps.slice(0, n).map((s, i) => (
-          <li key={s.target} className="flex items-start gap-4 py-3">
-            <span className="tabular mt-0.5 w-6 shrink-0 text-lg font-semibold text-muted-foreground">{i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold leading-snug">
-                <Link href={`${href("/actions", view)}#step-${i + 1}`} className="underline-offset-4 hover:underline">
-                  {actionText(s)}
-                </Link>
-              </p>
-              <p className="mt-0.5 text-base text-muted-foreground">
-                {s.ownerName}, {s.ownerRole.toLowerCase()}. <span className="tabular font-semibold text-foreground">{signedUnits(s.gainUnits)}</span> units on time after the steps above
-                {Math.round(s.singleGainUnits) !== Math.round(s.gainUnits) && <> (alone: {signedUnits(s.singleGainUnits)})</>}.
-              </p>
-            </div>
-            <UrgencyBadge action={s} asOf={plan.asOf} />
-          </li>
-        ))}
-      </ol>
-      <Link href={href("/actions", view)} className="mt-4 inline-flex items-center gap-1.5 text-base font-semibold text-info underline-offset-4 hover:underline">
-        See the full action plan
-        <ArrowUpRight aria-hidden className="size-4" />
-      </Link>
-    </section>
-  );
-}
+/** Today = "do this" (lime), late = the late colour, this week = text-2, later = text-3 (as in Do first). */
+const URGENCY_TEXT: Record<Urgency, string> = { today: "text-good", late: "text-urgent", week: "text-muted-foreground", later: "text-faint" };
 
 /**
  * Draft plans (January): what must start this week, because its lead time is long.
- * Plan steps and the POs the score assumes are raised, by act-by date.
+ * Plan steps and the POs the score assumes are raised, by act-by date. Rows as in Do first (v3).
  */
 export function StartNow({ plan, view }: { plan: ChasePlan; view: View }) {
   const weekEnd = addDays(plan.asOf, 6);
@@ -71,10 +24,10 @@ export function StartNow({ plan, view }: { plan: ChasePlan; view: View }) {
   const units_ = now.reduce((a, x) => a + x.gainUnits, 0);
   return (
     <section aria-labelledby="start-now">
-      <h2 id="start-now" className="text-2xl font-semibold tracking-tight">
+      <h2 id="start-now" className="text-[17px] font-bold">
         What should we start now?
       </h2>
-      <p className="mt-1 text-xl">
+      <p className="mt-1 text-base">
         {now.length ? (
           <>
             {plural(now.length, "action")} must start by {day(weekEnd)}: about <span className="font-semibold">{units(units_)}</span> units of the{" "}
@@ -84,39 +37,45 @@ export function StartNow({ plan, view }: { plan: ChasePlan; view: View }) {
           <>Nothing has to start this week. The next actions are in the action plan.</>
         )}
       </p>
-      <p className="mt-1 text-base text-muted-foreground">Parts with a long lead time: if these wait, they arrive after the day they are needed.</p>
+      <p className="mt-0.5 text-sm text-muted-foreground">Parts with a long lead time: if these wait, they arrive after the day they are needed.</p>
       <ActionList items={now.slice(0, 8)} asOf={plan.asOf} />
       {next.length > 0 && (
         <>
-          <h3 className="mt-6 text-lg font-semibold">Next, by the date they must start</h3>
-          <ActionList items={next.slice(0, 4)} asOf={plan.asOf} />
+          <h3 className="mono-label-sm mt-5 text-faint">Next, by the date they must start</h3>
+          <ActionList items={next.slice(0, 4)} asOf={plan.asOf} start={Math.min(8, now.length)} />
         </>
       )}
-      <Link href={href("/actions", view)} className="mt-4 inline-flex items-center gap-1.5 text-base font-semibold text-info underline-offset-4 hover:underline">
+      <Link href={href("/actions", view)} className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground hover:decoration-foreground">
         See the full action plan
-        <ArrowUpRight aria-hidden className="size-4" />
+        <ArrowRight aria-hidden className="size-3.5" />
       </Link>
     </section>
   );
 }
 
-function ActionList({ items, asOf }: { items: (ChaseAction & { assumed: boolean })[]; asOf: string }) {
+function ActionList({ items, asOf, start = 0 }: { items: (ChaseAction & { assumed: boolean })[]; asOf: string; start?: number }) {
   return (
-      <ol className="mt-4 divide-y divide-border border-y border-border">
-        {items.map((a) => (
-          <li key={`${a.kind}|${a.target}`} className="flex items-start gap-4 py-3">
-            <Initials name={a.ownerName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold leading-snug">{a.assumed ? a.title : actionText(a)}</p>
-              <p className="mt-0.5 text-base text-muted-foreground">
-                {a.ownerName}, {a.ownerRole.toLowerCase()}. Needed by {day(a.neededBy)}
-                {urgencyOf(a, asOf) === "late" ? ", already late" : `, act by ${day(a.actBy)}`}.{" "}
-                {a.assumed ? `${units(a.gainUnits)} units lost if nobody raises it.` : `${signedUnits(a.gainUnits)} units, ${rupees(a.gainValue)}.`}
-              </p>
-            </div>
-            <UrgencyBadge action={a} asOf={asOf} />
+    <ol className="mt-2">
+      {items.map((a, i) => {
+        const u = urgencyOf(a, asOf);
+        return (
+          <li key={`${a.kind}|${a.target}`} className="grid grid-cols-[26px_minmax(0,1fr)_auto] items-start gap-2.5 border-t border-border py-2.5">
+            <span aria-hidden className="mono-label pt-0.5 text-faint">
+              {String(start + i + 1).padStart(2, "0")}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-snug">{a.assumed ? a.title : actionText(a)}</span>
+              <span className="mt-0.5 block text-sm text-faint">
+                {a.ownerName} · <span className={URGENCY_TEXT[u]}>{u === "late" ? `${URGENCY_WORD[u]}, needed by ${day(a.neededBy)}` : `act by ${day(a.actBy)}, needed by ${day(a.neededBy)}`}</span>
+              </span>
+            </span>
+            <span className={cn("text-right font-mono text-[15px]", a.assumed ? "text-muted-foreground" : "text-good")}>
+              {a.assumed ? `${units(a.gainUnits)} at stake` : signedUnits(a.gainUnits)}
+              <span className="sr-only">{a.assumed ? " units lost if nobody raises it" : ` units, ${rupees(a.gainValue)}`}</span>
+            </span>
           </li>
-        ))}
-      </ol>
+        );
+      })}
+    </ol>
   );
 }

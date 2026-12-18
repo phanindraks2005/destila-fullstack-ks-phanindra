@@ -2,14 +2,49 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark is the default theme; "Presentation" (light) is html[data-theme=presentation] (UI v2, D-055). */
+@custom-variant dark (&:where(html:not([data-theme="presentation"]), html:not([data-theme="presentation"]) *));
+@custom-variant presentation (&:where(html[data-theme="presentation"], html[data-theme="presentation"] *));
+
+/* UI v3: no drop shadows anywhere (anti-AI rules, D-065). The primitives' shadow-* classes resolve to nothing. */
+@theme {
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-barlow);
-  --font-display: var(--font-barlow-condensed);
-  --font-heading: var(--font-barlow);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-strip: var(--strip);
+  --color-tile-hover: var(--tile-hover);
+  --color-nav-active: var(--nav-active);
+  --color-faint: var(--faint);
+  --color-leader: var(--leader);
+  --color-slash: var(--slash);
+  --color-logo-track: var(--logo-track);
+  --color-urgent: var(--urgent);
+  --color-ring-track: var(--ring-track);
+  --color-raised: var(--raised);
+  --color-rail: var(--rail);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-on-mark: var(--on-mark);
+  --color-now-ink: var(--now-ink);
+  --color-on-now: var(--on-now);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-heat-5: var(--heat-5);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-info: var(--info);
@@ -64,109 +99,256 @@
 }
 
 /*
- * Tokens: primitive -> semantic -> component (docs/UI_DIRECTION.md).
- * Primitives are raw values and are used only here. Components use semantic tokens.
- * Contrast on paper: graphite 15.6:1, steel 6.4:1, status text colours >= 5:1.
+ * Tokens (UI v3, D-064): primitive -> semantic -> component, in this one file.
+ * Primitives are the approved design's raw values (docs/design-v3, docs/design-v3/DESIGN.md) and
+ * are used only here. Components use the semantic names (shadcn's plus ours), never raw hex.
+ * Dark is the default; html[data-theme="presentation"] is the light theme for projectors and calls.
+ * Lime means ONLY "good / do this". No glows, no shadows: depth is surface steps and 1px hairlines.
+ * Every text pair is in docs/ACCESSIBILITY.md (UI v3).
  */
 :root {
-  /* primitive */
-  --p-paper: #f7f8f6;
-  --p-white: #ffffff;
-  --p-graphite: #1f2933;
-  --p-steel: #52606d;
-  --p-steel-light: #7b8794;
-  --p-rule: #d9dee3;
-  --p-rule-soft: #e9ecef;
-  --p-tape: #f5c518;
-  --p-tape-soft: #fdf3c4;
-  --p-green: #1e7b4f;
-  --p-green-soft: #e3f1ea;
-  --p-blue: #2563a8;
-  --p-blue-soft: #e4edf7;
-  --p-amber: #b7791f;
-  --p-amber-text: #8a5a0b;
-  --p-amber-soft: #fbf0dc;
-  --p-red: #b42318;
-  --p-red-soft: #fbe7e5;
+  /* primitive: dark */
+  --d-page: #0a0b10;
+  --d-strip: #0f1017;
+  --d-tile: #12131b;
+  --d-nav: #161722;
+  --d-hairline: #1d1e29;
+  --d-control: #23242f;
+  --d-logo-track: #2a2b38;
+  --d-leader: #4a4757;
+  --d-slash: #5d5868;
+  --d-text: #f3f2f7;
+  --d-text-2: #a8a1b3;
+  --d-text-3: #8d8698;
+  --d-lime: #d4ff3a;
+  --d-blue: #7cb8d6;
+  --d-amber: #e9a23b;
+  --d-clay: #c9785f;
+  --d-urgent: #e08a72;
+  /* primitive: light ("presentation") */
+  --l-page: #f5f3ee;
+  --l-strip: #fbfaf6;
+  --l-tile: #ece8df;
+  --l-nav: #e8e4da;
+  --l-hairline: #dcd7cb;
+  --l-control: #d2ccbe;
+  --l-leader: #b5afa2;
+  --l-slash: #8a8494;
+  --l-text: #17161b;
+  --l-text-2: #55505c;
+  --l-text-3: #655f6f;
+  --l-lime: #4d7c0f;
+  --l-blue: #2c7aa3;
+  --l-amber: #a86a08;
+  --l-clay: #a8513a;
+  --l-urgent: #9e412a;
+  /* Light text variants: the marks above are 3.9-4.5:1 on paper and tiles, so text in a status
+     colour uses these (4.7-5.5:1 on page and tile, D-069). Marks keep the approved values. */
+  --l-lime-text: #476f0e;
+  --l-blue-text: #26698c;
+  --l-amber-text: #8a5706;
+  --l-clay-text: #a04b35;
 
-  /* semantic (shadcn names) */
-  --background: var(--p-paper);
-  --foreground: var(--p-graphite);
-  --card: var(--p-white);
-  --card-foreground: var(--p-graphite);
-  --popover: var(--p-white);
-  --popover-foreground: var(--p-graphite);
-  --primary: var(--p-graphite);
-  --primary-foreground: var(--p-white);
-  --secondary: var(--p-rule-soft);
-  --secondary-foreground: var(--p-graphite);
-  --muted: var(--p-rule-soft);
-  --muted-foreground: var(--p-steel);
-  --accent: var(--p-rule-soft);
-  --accent-foreground: var(--p-graphite);
-  --destructive: var(--p-red);
-  --border: var(--p-rule);
-  --input: var(--p-steel-light); /* 3.7:1 on card, 3.4:1 on paper (WCAG 1.4.11) */
-  --ring: var(--p-blue);
-  --radius: 0.625rem;
+  /* semantic (shadcn names): dark */
+  --background: var(--d-page);
+  --foreground: var(--d-text);
+  --strip: var(--d-strip); /* the needs-attention strip, sheets, popovers */
+  --rail: var(--d-page);
+  --card: var(--d-strip);
+  --card-foreground: var(--d-text);
+  --raised: var(--d-tile); /* tiles: calendar days, inputs */
+  --tile-hover: var(--d-hairline); /* a hovered tile, as designed: text-3 on it is 4.7:1 */
+  --nav-active: var(--d-nav);
+  --popover: var(--d-tile);
+  --popover-foreground: var(--d-text);
+  --primary: var(--d-text);
+  --primary-foreground: var(--d-page);
+  --secondary: var(--d-tile);
+  --secondary-foreground: var(--d-text);
+  --muted: var(--d-tile);
+  --muted-foreground: var(--d-text-2); /* text-2: 7.9:1 on page */
+  --faint: var(--d-text-3); /* text-3: labels, captions; 5.6:1 on page, 5.3:1 on tile */
+  --accent: var(--d-nav);
+  --accent-foreground: var(--d-text);
+  --destructive: var(--d-urgent);
+  --border: var(--d-hairline);
+  --hairline-strong: var(--d-control);
+  --input: var(--d-control);
+  --leader: var(--d-leader);
+  --slash: var(--d-slash);
+  --logo-track: var(--d-logo-track);
+  --ring: var(--d-text); /* focus: the text colour, 17.6:1; lime stays for "good" */
+  --radius: 0.75rem;
 
-  /* semantic: status (always with an icon and a word) */
-  --good: var(--p-green);
-  --good-soft: var(--p-green-soft);
-  --info: var(--p-blue);
-  --info-soft: var(--p-blue-soft);
-  --warn: var(--p-amber-text);
-  --warn-soft: var(--p-amber-soft);
-  --bad: var(--p-red);
-  --bad-soft: var(--p-red-soft);
-  --now: var(--p-tape);
-  --now-soft: var(--p-tape-soft);
+  /* semantic: status (always with a word, a shape or a position, never colour alone) */
+  --good: var(--d-lime);
+  --info: var(--d-blue);
+  --warn: var(--d-amber);
+  --bad: var(--d-clay);
+  --urgent: var(--d-urgent);
+  --good-soft: color-mix(in oklab, var(--d-lime) 10%, var(--d-page));
+  --info-soft: color-mix(in oklab, var(--d-blue) 12%, var(--d-page));
+  --warn-soft: color-mix(in oklab, var(--d-amber) 12%, var(--d-page));
+  --bad-soft: color-mix(in oklab, var(--d-clay) 14%, var(--d-page));
+  --now: var(--d-lime); /* today's outline */
+  --now-soft: color-mix(in oklab, var(--d-lime) 10%, var(--d-page));
+  --on-now: var(--d-page);
+  --now-ink: var(--d-lime);
+  --on-mark: var(--d-page);
 
-  /* component: charts (validated with the dataviz palette script, all checks pass) */
-  --seg-built: var(--p-green);
-  --seg-expected: var(--p-blue);
-  --seg-risk: var(--p-amber);
-  --seg-lost: var(--p-red);
-  --seg-planned: var(--p-rule);
-  --chart-grid: var(--p-rule-soft);
-  --chart-axis: var(--p-steel);
-  --chart-1: var(--p-blue);
-  --chart-2: var(--p-green);
-  --chart-3: var(--p-amber);
-  --chart-4: var(--p-red);
-  --chart-5: var(--p-steel);
+  /* component: charts. Ring and bar marks, solid fills (no hatching, D-071): words and numbers carry the meaning too. */
+  --seg-built: var(--d-lime);
+  --seg-expected: var(--d-blue);
+  --seg-risk: var(--d-amber);
+  --seg-lost: var(--d-clay);
+  --seg-planned: var(--d-hairline);
+  --ring-track: var(--d-nav);
+  /* The trend's likely-range band: expected blue at a tint. 16% (the mock's value) reads as a slab
+     on near-black (1.35:1 to the page); 11% gives the same 1.2:1 step as the light band (D-071). */
+  --band-opacity: 0.11;
+  --chart-grid: var(--d-hairline);
+  --chart-axis: var(--d-text-3);
+  --chart-1: var(--d-blue);
+  --chart-2: var(--d-lime);
+  --chart-3: var(--d-amber);
+  --chart-4: var(--d-clay);
+  --chart-5: var(--d-text-3);
+  /* on-time share ramp (kept for the drill-down), one hue */
+  --heat-0: #14161f;
+  --heat-1: #1a2a33;
+  --heat-2: #213e4c;
+  --heat-3: #2c5568;
+  --heat-4: #5b93ad;
+  --heat-5: #8fc3dc;
+  --heat-ink-lo: var(--d-text);
+  --heat-ink-hi: var(--d-page);
 
-  --sidebar: var(--p-white);
-  --sidebar-foreground: var(--p-graphite);
-  --sidebar-primary: var(--p-graphite);
-  --sidebar-primary-foreground: var(--p-white);
-  --sidebar-accent: var(--p-rule-soft);
-  --sidebar-accent-foreground: var(--p-graphite);
-  --sidebar-border: var(--p-rule);
-  --sidebar-ring: var(--p-blue);
+  /* component: depth. v3 has no shadows and no glows (anti-AI rules, D-065). */
+  --card-highlight: none;
+  --scrim: rgb(5 6 9 / 60%);
+
+  --sidebar: var(--d-page);
+  --sidebar-foreground: var(--d-text);
+  --sidebar-primary: var(--d-text);
+  --sidebar-primary-foreground: var(--d-page);
+  --sidebar-accent: var(--d-nav);
+  --sidebar-accent-foreground: var(--d-text);
+  --sidebar-border: var(--d-hairline);
+  --sidebar-ring: var(--d-text);
+  color-scheme: dark;
+}
+
+html[data-theme="presentation"] {
+  --background: var(--l-page);
+  --foreground: var(--l-text);
+  --strip: var(--l-strip);
+  --rail: var(--l-page);
+  --card: var(--l-strip);
+  --card-foreground: var(--l-text);
+  --raised: var(--l-tile);
+  --tile-hover: var(--l-nav); /* the hairline would put text-3 at 4.3:1; the nav surface keeps it at 4.8:1 */
+  --nav-active: var(--l-nav);
+  --popover: var(--l-strip);
+  --popover-foreground: var(--l-text);
+  --primary: var(--l-text);
+  --primary-foreground: var(--l-page);
+  --secondary: var(--l-tile);
+  --secondary-foreground: var(--l-text);
+  --muted: var(--l-tile);
+  --muted-foreground: var(--l-text-2);
+  --faint: var(--l-text-3);
+  --accent: var(--l-nav);
+  --accent-foreground: var(--l-text);
+  --destructive: var(--l-urgent);
+  --border: var(--l-hairline);
+  --hairline-strong: var(--l-control);
+  --input: var(--l-control);
+  --leader: var(--l-leader);
+  --slash: var(--l-slash);
+  --logo-track: var(--l-control);
+  --ring: var(--l-text);
+
+  --good: var(--l-lime-text);
+  --info: var(--l-blue-text);
+  --warn: var(--l-amber-text);
+  --bad: var(--l-clay-text);
+  --urgent: var(--l-urgent);
+  --good-soft: color-mix(in oklab, var(--l-lime) 10%, var(--l-page));
+  --info-soft: color-mix(in oklab, var(--l-blue) 10%, var(--l-page));
+  --warn-soft: color-mix(in oklab, var(--l-amber) 10%, var(--l-page));
+  --bad-soft: color-mix(in oklab, var(--l-clay) 10%, var(--l-page));
+  --now: var(--l-lime);
+  --now-soft: color-mix(in oklab, var(--l-lime) 10%, var(--l-page));
+  --on-now: var(--l-page);
+  --now-ink: var(--l-lime-text);
+  --on-mark: var(--l-page);
+
+  --seg-built: var(--l-lime);
+  --seg-expected: var(--l-blue);
+  --seg-risk: var(--l-amber);
+  --seg-lost: var(--l-clay);
+  --seg-planned: var(--l-hairline);
+  --ring-track: var(--l-nav);
+  --band-opacity: 0.16;
+  --chart-grid: var(--l-hairline);
+  --chart-axis: var(--l-text-3);
+  --chart-1: var(--l-blue);
+  --chart-2: var(--l-lime);
+  --chart-3: var(--l-amber);
+  --chart-4: var(--l-clay);
+  --chart-5: var(--l-text-3);
+  --heat-0: #f1eee7;
+  --heat-1: #dbe6ea;
+  --heat-2: #b9d1dc;
+  --heat-3: #86b0c4;
+  --heat-4: #2f7194;
+  --heat-5: #1c5370;
+  --heat-ink-lo: var(--l-text);
+  --heat-ink-hi: var(--l-page);
+
+  --card-highlight: none;
+  --scrim: rgb(23 22 27 / 28%);
+
+  --sidebar: var(--l-page);
+  --sidebar-foreground: var(--l-text);
+  --sidebar-primary: var(--l-text);
+  --sidebar-primary-foreground: var(--l-page);
+  --sidebar-accent: var(--l-nav);
+  --sidebar-accent-foreground: var(--l-text);
+  --sidebar-border: var(--l-hairline);
+  --sidebar-ring: var(--l-text);
+  color-scheme: light;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
+    caret-color: var(--foreground);
+    accent-color: var(--foreground);
+  }
+  /* Browser surfaces wear the palette too (v3): scrollbars in the control and page colours. */
+  html {
+    scrollbar-color: var(--input) var(--background);
   }
   html {
     @apply font-sans;
     font-size: 16px;
+    /* Every number on every screen lines up (v3 rule): tabular figures everywhere. */
+    font-variant-numeric: tabular-nums;
   }
-  /* Every number in a column lines up; big standalone numbers keep proportional figures. */
   .tabular {
     font-variant-numeric: tabular-nums;
   }
   ::selection {
-    background: var(--now-soft);
-    color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
   }
+  /* Focus is the text colour (17:1 dark, 16:1 light), never lime: lime means "good / do this". */
   :focus-visible {
-    outline: 3px solid var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -179,10 +361,64 @@
   }
 }
 
-/* Diagonal hatch for "at risk" and "already lost" parts, so colour is never the only signal. */
-.hatch-risk {
-  background-image: repeating-linear-gradient(135deg, var(--seg-risk) 0 3px, color-mix(in oklab, var(--seg-risk) 55%, white) 3px 7px);
+/*
+ * Mono labels (v3): JetBrains Mono, upper case, 11-12px, .06em tracking, for labels, dates,
+ * IDs (PO-4827, SO-168) and step numbers. Always text-3 or a status colour (AA in both themes).
+ */
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.hatch-lost {
-  background-image: repeating-linear-gradient(45deg, var(--seg-lost) 0 3px, color-mix(in oklab, var(--seg-lost) 55%, white) 3px 7px);
+.mono-label-sm {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Big numbers: Archivo 800, narrowed on its width axis. */
+.num-hero {
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.headline-v3 {
+  font-weight: 800;
+  font-stretch: 84%;
+  letter-spacing: -0.01em;
+}
+
+/* A panel: a hairline and a surface one step up from the page. No shadow, no highlight (v3). */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-highlight);
+}
+
+/*
+ * The one orchestrated entrance per screen: cards rise in a 40 ms stagger (--i is the card's
+ * place). CSS, not JS, so content never waits for hydration to be seen. Off with reduced motion.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
 }

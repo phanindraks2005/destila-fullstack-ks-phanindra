@@ -8,7 +8,7 @@ export default function ScreenError({ unstable_retry }: { error: Error & { diges
   return (
     <div className="space-y-4">
       <ErrorState heading="h1" title="This screen could not be shown" message={ERRORS.generic} />
-      <button type="button" onClick={() => unstable_retry()} className="rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground">
+      <button type="button" onClick={() => unstable_retry()} className="rounded-[8px] bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground">
         Try again
       </button>
     </div>

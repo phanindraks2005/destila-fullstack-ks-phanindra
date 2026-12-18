@@ -573,3 +573,157 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** That is what a reviewer does. A zip of the working folder could carry the data or a local database by accident; `git archive` cannot, and the whole history was checked to have no `data/` path, `.env` or CSV in any commit.
 - **Alternatives:** Zipping the folder with an exclude list (one missed pattern publishes the data).
 - **Impact:** The README gained the measured timings, a ready-to-copy `.env`, the port overrides for PowerShell and a note that npm's "allow-scripts" warning needs no action.
+
+## D-055 · UI v2: dark by default, a one-click light "Presentation" theme
+
+- **Decision:** The app opens in a dark theme (canvas #0D131A, cards #151C25, raised #1B2430, hairlines #283341) with one signature accent, floor-tape yellow #F5C518, kept for "now": the logo, today, the step the headline names, focus. A **Presentation** button in the top bar switches to a light theme (the v1 palette) for projectors and calls. The choice is saved in `localStorage` (`pr-theme`, inside try/catch: blocked storage just means the choice lasts for the page) and applied by a tiny inline script before the first paint, so there is no dark flash on a projector. `<meta name="theme-color">` follows the theme.
+- **Why:** The brief asks for a control-room look; a dark wall of panels is that. Projectors wash dark UIs out (grey on grey), so the light theme is one click away, not a setting. Dark is not a colour flip: each status colour has a mark step (#2EA86A, #4F93E6, #CF8E2A, #E8505A) and a text step (#4CC488 …) validated on the dark surfaces (dataviz validator: lightness band and normal-vision ΔE pass; deutan amber↔red 7.2 is a WARN, legal because at risk and lost are also hatched). Labels inside coloured marks are canvas-dark, because white on the dark-theme green is 3.0:1.
+- **Alternatives:** Follow the system theme (a presenter's laptop is often dark; the room is not); pure black #000 (harsh halation, cards cannot step up from it); a violet accent (no meaning in a factory).
+- **Impact:** Theme is `html[data-theme="presentation"]`; dark is `:root`. A `presentation:` Tailwind variant and a `dark:` variant (= not presentation) exist for the few places that differ. All contrast pairs are in `docs/ACCESSIBILITY.md` (UI v2).
+
+## D-056 · UI v2: a left sidebar and a sticky top bar replace the top tabs
+
+- **Decision:** A left rail (232 px, icon + label; collapses to 72 px, saved as `pr-sidebar`) lists the six screens. A sticky top bar holds the screen name, the month switch, the as-of date and the theme button. The rail's colour runs the full page height; its contents stay in view (sticky inner column).
+- **Why:** The v1 critique's top issue: tabs and month controls scrolled away, so on a long page the reader lost "which month am I in" (Nielsen recognition 2/4). Screens are now one click away from anywhere, and the month is always visible.
+- **Alternatives:** Keep top tabs but make the header sticky (two rows of chrome, 128 px of the 900 px screen).
+- **Impact:** Below 768 px the rail is always collapsed. The skip link still lands on `#main`.
+
+## D-057 · UI v2: the score as a dial, the likely range as a band inside it
+
+- **Decision:** The overview hero is a 240° dial: the arc fills to the score, split into built on time (green) and expected on time (blue), which add up to it; the likely range (23–27%) is a short thin band just inside the arc; the numeral sits in the middle (count-up, the only glow besides "today"). The four segments are four tiles under it, each with its number, % and a mini bar on a 100% track, so the tiles add up to the plan. "Expected on time" and "At risk" sit inside one dashed "Still to build" bracket (D-044 wording kept).
+- **Why:** v1's hero was a number and a sentence; the range was a phrase in grey. A dial shows "how far along" at a glance and draws the range on the same scale as the score. The first version drew the range as a wide sleeve over the arc with end ticks: at 24.6% it covered the end of the arc and read as a stray block, so it became a thin inner band.
+- **Alternatives:** A full 360° donut (reads as parts of a whole, which the score is not: the rest is three different things); a bullet chart (less recognisable on a projector).
+- **Impact:** The plan bar stays under the sentence (its `role="img"` name is unchanged and still tested); its legend is hidden because the tiles carry the same four numbers. The e2e tests read the tiles' `data-units` instead of the legend; every expected number is unchanged.
+
+## D-058 · UI v2: a month calendar heatmap, with the stacked bars as a toggle
+
+- **Decision:** "Month at a glance" is a Monday-first calendar. Each build day is a tile showing its share expected on time. Days to come are filled on a six-step blue ramp (one hue, light→dark in Presentation, dark→light in dark). Days gone are flat, with a tick, the share built on time in grey and a thin ramp strip at the bottom. Today has the tape ring, a glow and the word "Today". Every tile is a button that opens the day in the drill-down, with a tooltip of the day's numbers. A Calendar / Bars toggle brings back the v1 stacked bars; the day table is under both.
+- **Why:** "Which days are lost, which can still be won" was 1,600 px down the v1 page. The calendar puts the whole month in one card in the first screen. Share (not units) is what the colour encodes, so a small day and a big day compare fairly; units stay in the tooltip and the table.
+- **Alternatives:** Colour each day by its majority status (hides that a day can be 40% at risk and 30% lost); hatching past days (cut the text contrast below 4.5 in the light theme).
+- **Impact:** Ink switches from light to dark on ramp steps 4-5 so every label passes 4.5:1 (table in `docs/ACCESSIBILITY.md`).
+
+## D-059 · UI v2: the inbox stages as a pipeline, owners as cards, calls as supplier cards
+
+- **Decision:** In the Problems inbox, "Where it is stuck" is a horizontal pipeline of the seven stages in process order, each a filter button with its count, products and a bar against the largest stage. "Who holds it up" is a grid of owner cards (initials, role, value held up, problems, bar). In My work, each "Call first" supplier is a card with its POs inside; the first call has the tape border. Customers and severity stay ranked bars. The count-once note sits in a box under the headline.
+- **Why:** Stages are a sequence; v1 drew them as a ranked list (critique P3). Owners and calls are people and phone calls: cards a buyer can work down, not table rows.
+- **Alternatives:** A Sankey of stages (too heavy for seven numbers).
+- **Impact:** Same `data-testid`s, `data-value`/`data-parts` and `aria-pressed` as v1, so the inbox e2e tests run unchanged. Each button's name repeats its visible text in order, then adds words (WCAG 2.5.3); the stage button's name still starts "Received, short:".
+
+## D-060 · UI v2: the action plan's staircase, act-by timeline and step cards
+
+- **Decision:** The action plan hero is the step chart as an area with a soft gradient, the score printed at every step and the headline's step marked in tape ("After 5: 30.9%"). "When to act" is a strip from today to the last needed-by date with each step's number at its act-by date (steps due today stack on the today marker). Each step is a card: number, owner initials, the action, the gain "after the steps above" large and "alone" under it, the urgency chip, act by and needed by. The first steps the headline names have a tape border.
+- **Why:** v1 had the right numbers in a dense table. Cards keep the same reading order and make the owner and the gain scannable.
+- **Impact:** `plan-steps`, `step-gain`, `data-gain="after|alone"`, `#step-n` anchors and the "What's mine" filter are unchanged. The overview's "What to do first" uses the same staircase in a compact form (labels only at today, the named step and the end).
+
+## D-061 · UI v2: drill-down parts strip, PO timeline; what-if before/after dials
+
+- **Decision:** The drill-down sheet gets breadcrumb chips (the current level tinted), a parts strip above the parts table (one tile per part, coloured and labelled by status; the part holding the line back is wider, with a red border and "Holding it back"), and at PO level a timeline: raised → approved → promised → expected, with the expected window as a band, overdue time hatched red, and a tape "Today" marker. What-if shows the before dial (grey) and the after dial side by side with the change counted up between them, and bars for the orders that gain.
+- **Why:** The v1 parts table needed reading to see that most parts are fine; the strip shows it in one look. A PO's story is a sequence of dates; a timeline says "promised 59 days ago, not approved" faster than a list of dates.
+- **Impact:** The table, `po-summary` and every number stay; the timeline is a list underneath for screen readers.
+
+## D-062 · UI v2: cards enter with CSS, numbers and dials with framer-motion
+
+- **Decision:** The staggered card entrance is a CSS animation (`.rise`, 40 ms per card, 260 ms each), not framer-motion. Count-ups and the dial fill use framer-motion. The drill-down sheet keeps Base UI's own transition. All of it is off under reduced motion.
+- **Why:** Most cards are server-rendered; a framer-motion entrance would need them hydrated (or wrapped in client components) before they could appear, so content would wait for JavaScript. A CSS keyframe starts with the HTML.
+- **Alternatives:** framer-motion `staggerChildren` on a client wrapper around every page.
+- **Impact:** No layout shift (transform and opacity only); `forced-colors` turns the glows off.
+
+## D-063 · UI v2: type, cards and radius by hierarchy
+
+- **Decision:** Barlow for text and Barlow Condensed for the big numbers (both kept from v1: drawn for road signs, read from a distance), all numbers tabular. Content is a 12-column grid of cards (`components/app/card.tsx`). Radius follows hierarchy: hero 16 px, cards 12, tiles 8, chips 6, badges 4. Depth is a 1 px top highlight on cards in dark and a float shadow on the sheet and tooltips; plain shadows in Presentation.
+- **Why:** One radius and one shadow on everything is the generic card-kit look the v1 critique warned about; the hierarchy tells a hero from a tile.
+- **Impact:** Nothing important is below 14 px (the calendar's "Today" chip was raised from 12 to 14).
+
+## D-064 · UI v3: a new design system replaces the v2 "command centre"
+
+- **Decision:** Branch `ui-v3` (from `ui-v2`) rebuilds the look on the approved design in `docs/design-v3/` (four `.dc.html` mocks; tokens written down in `docs/design-v3/DESIGN.md`). One token layer in `app/globals.css`: primitives per theme (`--d-*` dark, `--l-*` light) → the semantic names v2 already used (`background`, `card`, `raised`, `muted-foreground`, `border`, `seg-*`, `good`, `now`) plus new ones (`strip`, `tile-hover`, `nav-active`, `faint`, `leader`, `urgent`, `ring-track`) → Tailwind through `@theme inline`. Archivo (variable, width axis) for text and narrowed big numbers (800 at 78-84% width), JetBrains Mono upper case at 11-12 px for labels, dates and IDs; tabular figures on every number. Radius 8 for controls and tiles, 12 for the strip, 14 for panels.
+- **Why:** v2 read as a generic dashboard kit: a card around everything, glows on the score, gradient areas, count-ups. The reviewers' first screen must look designed for this factory, not generated. Keeping v2's semantic token names means the five screens not yet redrawn (action plan, what-if, inbox, how it works, data quality) take the v3 palette and type with no code change, and keep working.
+- **Alternatives:** A fresh token vocabulary (every component rewritten at once: too big for one part); restyling v2's cards in place (keeps the kit look).
+- **Impact:** Presentation only: engine, API and back-test unchanged (`npm run backtest` reproduces every table row of `docs/03_BACKTEST.md`). The theme plumbing (`data-theme`, `pr-theme` storage, no-flash script), focus handling and axe/e2e setup are v2's.
+
+## D-065 · UI v3: rules against the generated look
+
+- **Decision:** No glows, blur blobs, gradient washes or drop shadows: Tailwind's `--shadow-*` scale is set to nothing, `--glow` and `--card-highlight` to none, and the overlays (sheet, popover, tooltip) are separated by a 1 px control-colour ring instead of a shadow. No emoji or text glyphs as icons: arrows are lucide `ArrowRight`, with "to" for screen readers. Lime means only "good / do this" (built on time, the gain of a step, "today" in Do first, the call to action, today's calendar tile); focus rings use the text colour, not lime. Panels only where they group something (the calendar, Do first, the strip); the hero has no card. Status words are words, not pills.
+- **Why:** The brief listed these as the tells of an AI-made page. A colour that means one thing everywhere can be read without a legend; lime on focus rings or links would dilute it.
+- **Impact:** The impeccable detector finds nothing in the Overview, shell and tokens. v2's `.rise` entrance and count-ups are not used on the Overview.
+
+## D-066 · UI v3: the readiness ring is the hero; the shell
+
+- **Decision:** The Overview opens on a ring of four arcs in plan order (built on time, expected on time, at risk, already lost) whose units always add up to the plan, each labelled directly with a leader line, a mono name and "units · %" (whole percentages apportioned to 100, D-039). Hover or keyboard focus thickens an arc (20 → 26 px), fades the other three to 25% and puts that part's units, share and one sentence in the centre (at risk names the part that loses the most units). Click or Enter swaps the calendar panel for that part's biggest six orders (share-of-order bar, units, a link to each order's drill-down) and "Back to calendar"; Escape also closes it and focus returns to the arc. Arcs are `role="button"` circles with `aria-pressed` and a full sentence as their name. The labels stay at full strength when an arc is chosen (faded labels fell below AA). Beside it: the headline sentence, units and rupees, the score trend (D-067), the call to action and the brief (D-070). Below: the month calendar (day number and on-time share, a 3 px bar in the lost colour for days gone and the at-risk colour for days ahead, today ringed in lime; pointing at a day writes one line with its plan, expected and the part that holds it back most) and Do first (the plan's first five steps). The shell is a 216 px sidebar (ring wordmark, seven screens with lucide icons, collapsible) and a top bar on the page: the as-of date (a popover to change it) and the plan, a search box (it opens in part 2; for now a disabled button with a tooltip), the month switch and an icon-only theme button.
+- **Why:** The one question is "how much of the plan, and what's in the way"; a part-to-whole ring answers both in one shape, and direct labels mean no legend to decode. The as-of date moved into the date text because a separate control wrapped the top bar to two rows at 1440 px.
+- **Alternatives:** v2's dial plus four tiles (two places to read one number); a stacked bar (no centre for the score).
+- **Impact:** The plan-bar tiles are gone; `e2e/totals.spec.ts` reads the arcs' `data-units` (a missing arc = 0). The drill-down sheet, URL state and Back are v2's. The by-day table, "Why it's low" and January's "Start now" stay below the first screen.
+
+## D-067 · UI v3: the score trend endpoint and its cache
+
+- **Decision:** `GET /api/score/trend?month&asOf` returns, for each day from the month's 1st (or the as-of month's 1st) to the as-of date, the month's score and likely range as known that day: the same engine run as the page, default parameters. Points are cached per (month, day) for the life of the process (a past day's point never changes, so the trend for the 16th reuses fifteen points); the as-of day comes from the shared prepared-score cache; the other days are scored one at a time outside that LRU, yielding to the event loop between days. The default trend is pre-warmed last in `instrumentation.ts`. The page loads it after its main content, with a skeleton; a month that is over says its score no longer moves.
+- **Why:** "Is it getting better or worse" is the next question after the score. One day costs 2-3 s; scoring a cold 15-day trend inside the page request would hold the page for 30-45 s. Keeping the days out of the LRU stops them pushing out the pages' scores.
+- **Impact:** In dev the trend is ready about 97 s after start (after the score at 23 s and the back-tests at 33 s). Warm, the endpoint answers in under 50 ms. December 1-15: 27.1% → 24.6% (−2.5 pts), range 9 pts → 3.5 pts.
+
+## D-068 · UI v3: what "Needs attention" shows
+
+- **Decision:** Up to four items, in this order, only those that exist (the strip is hidden if none): (1) **urgent**, plan steps among the first five (the Do first list) due today or late → Action plan; (2) **urgent**, unapproved open POs for this month's orders raised 50 or more days before the as-of date (`UNAPPROVED_PO_DAYS`), oldest first → that PO's drill-down; (3) **watch**, critical problems in the inbox, only on the latest as-of date (the inbox is a snapshot of today) → Problems inbox filtered to Critical; (4) **watch**, cancelled orders still in the plan → Data quality, filtered to that issue. Urgent is a filled dot in the late colour, watch a hollow ring in the at-risk colour, and the screen-reader text says "Urgent:" or "Watch:". Rules are pure (`lib/ui/attention.ts`) and unit-tested.
+- **Why:** Counting all ten plan steps gave "5 actions" against the three the design and the Do first list show. 50 days is learned from the data, not tuned to the mock: of the 1,493 POs approved before 15 Dec, half were approved within a day, 90% within 12 days and 99% within 50. A PO past that is stuck, not queued. In December four POs for this month's orders are past it (PO-4750 76 days, PO-4785 73, PO-4800 71, PO-4865 68, raised 30 Sep to 8 Oct); the next oldest has waited 41 days.
+- **Alternatives:** 70 days (the first build: it matched the mock more closely but hid PO-4865 at 68 days, already past 99% of approvals).
+- **Impact:** The design mock lists two old POs (PO-4785, PO-4800); the rule finds four, so the strip says "4 POs not approved · oldest PO-4750 · 76 days".
+
+## D-069 · UI v3: light ("presentation") theme colours
+
+- **Decision:** The approved light marks are kept (lime #4D7C0F, expected #2C7AA3, at risk #A86A08, lost #A8513A); text drawn in a status colour uses a darker step of the same hue (#476F0E, #26698C, #8A5706, #A04B35, ≥ 4.8:1 on every light surface). A hovered calendar tile is the nav colour in light (#E8E4DA, text-3 4.84:1) instead of the hairline (4.28:1). Focus rings are the text colour (17.6:1 dark, 16.2:1 light). The "expected" swatch on How it works uses the info token in both themes.
+- **Why:** The approved lime is 4.50:1 on the light page and 4.08:1 on a tile; blue 4.28 and amber 4.00 fail as small text. Marks only need 3:1 (all pass), so they keep the approved colours.
+- **Impact:** 0 axe violations on all ten views in both themes. The dark at-risk/lost pair is 13.6 ΔE for normal vision (validator floor 15) and light deutan 5.7: never a problem in practice because each arc is labelled by name, in fixed plan order, with 3 px gaps, and the calendar's two bars are told apart by position (days gone vs ahead) and the legend words.
+
+## D-070 · UI v3: the format of "Copy today's brief"
+
+- **Decision:** Three plain-text lines, for a chat message or an email:
+  1. `December plan as of Tue 15 Dec 2026: 24.6% on time, likely 23 to 27% (6,150 of 24,950 units).`
+  2. `Do first: 1. Chase Sunrise Glass Works to ship PO-4827 (Rohan Mehta, +682 units); 2. …; 3. ….`
+  3. `The top 5 lift it to 30.9%.`
+  The draft month says "January draft plan"; with fewer steps line 3 says "The top step lifts it to …" or "It stays at …"; with no steps line 2 says nothing left would add a unit. The button writes with the clipboard API, falls back to `execCommand("copy")`, and if both are blocked shows the text selected with "Press Ctrl C". "Brief copied" shows for 2 s and is announced.
+- **Why:** The planner's morning job is to tell the buyers what to chase; the brief is that message, with the same numbers as the screen (gains are the plan's cumulative gains, D-033).
+- **Impact:** `lib/ui/brief.ts`, unit-tested; e2e checks the clipboard text and the fallback.
+
+## D-071 · UI v3 part 2: no hatching; the trend's range band in the dark theme
+
+- **Decision:** Every hatched or striped fill is gone (the plan bar, the PO timeline's overdue stretch, the supplier chart's faded bars, the what-if order bars, "Why it's low"). At risk and lost are solid fills of their colour; a faint bar is the same colour at lower opacity. The trend's range band uses one token, `--band-opacity`: **0.11 in the dark theme, 0.16 in the light theme** (the design's value), also used by the action plan's staircase area and the PO timeline's expected window.
+- **Why:** The words and numbers next to every mark already say what it is (status = icon + word, ring and bars labelled directly), so hatching added noise without adding a signal (review of part 1). On the band: the design's #7cb8d6 at 16% over the dark page measures 1.35 : 1 against the page and read as a slab beside the line; at 11% it is 1.2 : 1, the same step the light theme's band makes against paper, so the two themes look alike. Geometry and colour are the design's.
+- **Alternatives:** 16% in both themes (what the design file says; heavier in dark, the complaint in the review); a stroke-only band (loses the "range" reading).
+- **Impact:** `app/globals.css` (no `.hatch-*`, `--hatch-mix`, `.float`, `.glow-score` any more), `plan-bar.tsx`, `po-timeline.tsx`, `supplier-chart.tsx`, `whatif/result.tsx`, `score-trend.tsx`, `staircase.tsx`. An e2e test fails if any gradient or SVG pattern is drawn on six screens.
+
+## D-072 · Supplier scorecards: definitions
+
+- **Decision:** From what was known on the as-of date only (POs raised before it, receipts before it). **Deliveries** = PO lines with a first receipt before the date. **Typical delay** = median of (first receipt − promised date) over those, shown in whole days, halves to the even day. **On promise** = share of the lines that can be judged (promise passed, or delivered) whose first receipt came on or before the promise. **Open lines / overdue / oldest overdue** count PO lines with something still to come. Worst first = most overdue lines, then most open lines, then the oldest overdue. **Score expects** = the engine's own expected delay for that supplier (its learned delay model with the lane prior, the number the score uses), shown beside the plain median.
+- **Why:** 16% of 2,120 judged lines arrived by the promise on 15 Dec; the typical first delivery is 8 days late for domestic suppliers and 15 for imports. A delivered-only median flatters a slow supplier (its worst lines have not arrived yet), which is why the page says so and links to How it works, and why "Score expects" (which counts the open lines that are already late) is often higher: Eastline 16 days typical, 23 expected.
+- **Alternatives:** count POs instead of PO lines (a PO with one late line of three would look on time); include not-yet-due lines in "on promise" (they cannot be judged yet; this is why Eastline shows 10% where the mock says 9%, and Kiran 18% for 17%).
+- **Impact:** `lib/engine/scorecard.ts` (pure, unit-tested), `lib/server/suppliers.ts`, `/suppliers`, `components/suppliers/`. The engine itself is unchanged; the back-test reproduces every row.
+
+## D-073 · Ctrl K search: one index per view, grouped results
+
+- **Decision:** `GET /api/search?q&month&asOf` searches an index built once per (asOf, month) and cached (LRU of 4): suppliers, POs (open, as of the date), orders, parts and customers, each with one fact ("69 days overdue", "+682 if shipped", "approve"). A query that names one supplier best gets the design's layout: the supplier, its three POs with the biggest gain, and the orders waiting on it; otherwise results are grouped by kind, the best-matching kind first, four each. Enter opens the drill-down at that PO / order / line and part, the supplier's row on /suppliers, or the customer's problems in the inbox. The palette is a modal dialog (focus trap, Esc returns focus) holding an ARIA combobox with `aria-activedescendant`.
+- **Why:** The design shows one fact per result that says why to open it; the PO gain is the action plan's own single gain, so the number matches the plan screen.
+- **Alternatives:** search on the client from the page's data (the inbox and supplier data are not on every page); fuzzy matching (IDs and names are short; prefix/word matching is predictable).
+- **Impact:** `lib/ui/search.ts` (pure, unit-tested), `lib/server/search.ts`, `app/api/search/route.ts`, `components/app/search-palette.tsx`, header. Differences from the mock: PO-4832 shows +66 (the plan's single gain on 15 Dec; the mock says +74) and the second order waiting on Sunrise is SO-170 (the mock shows SO-169, which has no Sunrise PO line at risk).
+
+## D-074 · Problems inbox v3: answer-first overview and My work
+
+- **Decision:** Overview: the headline is the count-once value and problem count; the sentence under it is worked out from the data: the phase holding the most problems ("before the order / with the supplier / after the supplier"), opening with "Most are stuck" only if that phase holds over half, else "The biggest share is stuck", then its biggest stage in words. The seven stages sit in three phases with count, value (each product once) and the median days stuck; the biggest is outlined. Owner cards show roles from `people.csv` and open that person's My work. My work: headline "N problems wait on you. C are critical. Call X first.", Call first cards, our December plan's top action for that person with why it can differ, and the urgent list one line per field, ten shown, "Show all" for the rest. Below 1,400 px the two columns stack.
+- **Why:** On 15 Dec 194 of 518 problems are after the supplier (37%), so "most" would be false; the sentence must stay true for any filter. One line per field keeps the urgent list scannable; ten covers every critical problem of a typical buyer's first screen.
+- **Impact:** `lib/inbox/summary.ts` (pure, unit-tested), `components/inbox/inbox-screen.tsx`, `my-work.tsx`, `filter-bar.tsx`, `tree.tsx`. All filters, search, URL state and count-once totals are unchanged and still tested.
+
+## D-075 · Status words without pills; quiet "in stock"
+
+- **Decision:** A status is its icon and word in the status's text colour, with no pill or tinted background. In the drill-down, "In stock" is drawn in the secondary text colour, not lime.
+- **Why:** Pills were the v1/v2 look and doubled the colour; a product line has up to 13 parts, and 12 lime "In stock" tiles made the one late part harder to see. Lime means "good / do this", and in stock needs no action.
+- **Impact:** `components/app/status.tsx`, `drill-panel.tsx`.
+
+## D-076 · What-if: before and after as small readiness rings
+
+- **Decision:** The v2 dials are replaced by two small rings in the Overview's ring language: "Today" in the caption grey, "With this change" in the expected-on-time colour, the score and its caption as text in the middle, the change in units between them.
+- **Why:** The task asked for rings instead of dials; one visual language for "the score" across screens.
+- **Impact:** `components/app/score-ring.tsx` (new), `components/whatif/result.tsx`; `score-gauge.tsx` deleted.
+
+## D-077 · One-line notes instead of boxed callouts
+
+- **Decision:** Notes, warnings and states are one line: a 16 px lucide icon, a bold lead-in and plain text, with no box, border or tinted fill. This covers the drill-down's "The part holding it back", "Its day has passed" and "Design not approved", the error and empty states, the Overview's "What really happened", and "Why it's low"'s answers.
+- **Why:** The design's rule: panels only where they group, no boxed callouts. A box around one sentence competes with the content it annotates.
+- **Impact:** `drill-panel.tsx` (`Note`), `components/app/states.tsx`, `app/page.tsx`, `why-low.tsx`.

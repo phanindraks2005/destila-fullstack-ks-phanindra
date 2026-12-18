@@ -42,6 +42,26 @@ export function actionText(a: ChaseAction): string {
   }
 }
 
+/**
+ * The short form for lists that already show the owner and the gain (UI v3 "Do first", the brief):
+ * the verb, who and which PO, without the part in brackets.
+ */
+export function shortActionText(a: Pick<ChaseAction, "kind" | "title" | "vendorName" | "poId" | "partName" | "target">): string {
+  const part = a.partName ? a.partName.toLowerCase() : "";
+  switch (a.kind) {
+    case "chase_supplier":
+      return `Chase ${a.vendorName} to ship ${a.poId}`;
+    case "approve_po":
+      return `Approve ${a.poId} to ${a.vendorName}`;
+    case "clear_qc":
+      return `Clear the quality check on ${part}`;
+    case "approve_bom":
+      return a.title.replace(/^Approve the BOM for /, "Approve the parts list for ");
+    case "raise_po":
+      return a.title;
+  }
+}
+
 export const KIND_LABEL: Record<ChaseActionKind, string> = {
   chase_supplier: "Chase supplier",
   approve_po: "Approve PO",
@@ -59,6 +79,14 @@ export const URGENCY_LABEL: Record<Urgency, string> = {
   later: "Later",
 };
 
+/** The urgency word in a sentence ("Rohan Mehta · today"). */
+export const URGENCY_WORD: Record<Urgency, string> = {
+  late: "late",
+  today: "today",
+  week: "this week",
+  later: "later",
+};
+
 export function urgencyOf(a: Pick<ChaseAction, "actBy" | "actLate">, asOf: string): Urgency {
   if (a.actLate) return "late";
   if (a.actBy <= asOf) return "today";
@@ -72,3 +100,9 @@ export const ERRORS = {
   noPlan: (month: string) => `There is no production plan for ${month} in the data. Pick another month above.`,
   generic: "Something went wrong while working out the score. Reload the page; if it happens again, check the server log.",
 } as const;
+
+/**
+ * A name in the middle of a sentence: "Toughened glass" -> "toughened glass", but an acronym
+ * keeps its case ("BLDC motor 1350", "PCB assembly").
+ */
+export const lowerFirst = (s: string) => (/^[A-Z][A-Z0-9]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));

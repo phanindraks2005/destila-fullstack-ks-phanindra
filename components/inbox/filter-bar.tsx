@@ -29,6 +29,7 @@ export function FilterBar({
   onQuery,
   onClearAll,
   shown,
+  compact = false,
 }: {
   rows: InboxRow[];
   filters: Filters;
@@ -38,6 +39,8 @@ export function FilterBar({
   onQuery: (q: string) => void;
   onClearAll: () => void;
   shown: number;
+  /** Smaller controls, for My work's list panel. */
+  compact?: boolean;
 }) {
   const [q, setQ] = useState(filters.q);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -55,7 +58,10 @@ export function FilterBar({
   }, [q, filters.q, onQuery]);
 
   const chips = facets.flatMap((f) => filters[f].map((v) => ({ f, v })));
-  const active = activeCount({ ...filters, owner: facets.includes("owner") ? filters.owner : [] });
+  const active = activeCount({
+    ...filters,
+    owner: facets.includes("owner") ? filters.owner : [],
+  });
 
   // A removed chip disappears: once the list has re-rendered, move focus to the chip now in
   // its place, else to the search box, so focus never falls back to the page (D-042).
@@ -76,9 +82,9 @@ export function FilterBar({
   return (
     <div className="space-y-3" data-testid="filter-bar">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative flex min-w-[18rem] flex-1 items-center">
+        <label className={cn("relative flex flex-1 items-center", compact ? "min-w-[14rem]" : "min-w-[18rem]")}>
           <span className="sr-only">Search orders, products, parts, POs and suppliers</span>
-          <Search aria-hidden className="pointer-events-none absolute left-3 size-5 text-muted-foreground" />
+          <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-faint" />
           <input
             ref={searchRef}
             type="search"
@@ -86,18 +92,18 @@ export function FilterBar({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && onQuery(q)}
             placeholder="Search order, product, part, PO or supplier"
-            className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base placeholder:text-muted-foreground"
+            className={cn("w-full rounded-[8px] border border-input bg-transparent pl-9 pr-3 text-sm placeholder:text-faint", compact ? "h-9" : "h-[38px]")}
             data-testid="inbox-search"
           />
         </label>
         {facets.map((f) => (
-          <FacetMenu key={f} facet={f} rows={rows} filters={filters} onChange={(v) => onSetFacet(f, v)} />
+          <FacetMenu key={f} facet={f} rows={rows} filters={filters} onChange={(v) => onSetFacet(f, v)} compact={compact} />
         ))}
       </div>
 
-      <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <p className="mr-2 text-base" aria-live="polite" data-testid="inbox-count">
-          Showing <span className="tabular font-semibold">{units(shown)}</span> of <span className="tabular">{units(rows.length)}</span> problems
+      <div className="flex min-h-8 flex-wrap items-center gap-2">
+        <p className="mr-2 text-sm text-muted-foreground" aria-live="polite" data-testid="inbox-count">
+          Showing <span className="font-semibold text-foreground">{units(shown)}</span> of <span className="tabular">{units(rows.length)}</span> problems
         </p>
         {chips.length > 0 && (
           <ul ref={chipsRef} className="flex flex-wrap items-center gap-2" aria-label="Active filters">
@@ -108,10 +114,10 @@ export function FilterBar({
                   data-chip
                   onClick={() => removeChip(i, c.f, c.v)}
                   aria-label={`Remove filter ${FACET_LABEL[c.f]}: ${c.v}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card py-1 pl-3 pr-2 text-base hover:bg-muted"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-input py-0.5 pl-2.5 pr-1.5 text-sm hover:border-hairline-strong"
                 >
-                  <span className="text-muted-foreground">{FACET_LABEL[c.f]}:</span> {c.v}
-                  <X aria-hidden className="size-4" />
+                  <span className="text-faint">{FACET_LABEL[c.f]}:</span> {c.v}
+                  <X aria-hidden className="size-3.5" />
                 </button>
               </li>
             ))}
@@ -126,10 +132,10 @@ export function FilterBar({
               searchRef.current?.focus();
             }}
             aria-label={`Remove search: ${filters.q}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card py-1 pl-3 pr-2 text-base hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-input py-0.5 pl-2.5 pr-1.5 text-sm hover:border-hairline-strong"
           >
-            <span className="text-muted-foreground">Search:</span> {filters.q}
-            <X aria-hidden className="size-4" />
+            <span className="text-faint">Search:</span> {filters.q}
+            <X aria-hidden className="size-3.5" />
           </button>
         )}
         {active > 0 && (
@@ -140,7 +146,7 @@ export function FilterBar({
               onClearAll();
               searchRef.current?.focus();
             }}
-            className="rounded-md px-2 py-1 text-base font-semibold text-info underline-offset-4 hover:underline"
+            className="rounded-[6px] px-2 py-0.5 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
             Clear all
           </button>
@@ -150,7 +156,7 @@ export function FilterBar({
   );
 }
 
-function FacetMenu({ facet, rows, filters, onChange }: { facet: Facet; rows: InboxRow[]; filters: Filters; onChange: (v: string[]) => void }) {
+function FacetMenu({ facet, rows, filters, onChange, compact }: { facet: Facet; rows: InboxRow[]; filters: Filters; onChange: (v: string[]) => void; compact?: boolean }) {
   const counts = facetCounts(rows, filters, facet);
   const sel = filters[facet];
   const id = useId();
@@ -158,40 +164,36 @@ function FacetMenu({ facet, rows, filters, onChange }: { facet: Facet; rows: Inb
     <Popover>
       <PopoverTrigger
         className={cn(
-          "inline-flex h-11 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-base hover:bg-muted",
-          sel.length > 0 && "border-info bg-info-soft font-semibold",
+          "inline-flex items-center gap-1.5 rounded-[8px] border border-input px-3 text-sm text-muted-foreground transition-colors hover:border-hairline-strong hover:text-foreground",
+          compact ? "h-9" : "h-[38px]",
+          sel.length > 0 && "border-foreground font-semibold text-foreground",
         )}
         aria-label={`${FACET_LABEL[facet]} filter${sel.length ? `, ${sel.length} chosen` : ""}`}
         data-facet={facet}
       >
         {FACET_LABEL[facet]}
-        {sel.length > 0 && <span className="tabular rounded-full bg-info px-1.5 text-sm text-white">{sel.length}</span>}
-        <ChevronDown aria-hidden className="size-4" />
+        {sel.length > 0 && <span className="rounded-[4px] bg-primary px-1.5 text-xs text-primary-foreground">{sel.length}</span>}
+        <ChevronDown aria-hidden className="size-3.5" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 gap-1 p-2">
+      <PopoverContent align="start" className="w-80 gap-1 rounded-[12px] border border-input bg-strip p-2 ring-0">
         <fieldset>
-          <legend id={id} className="px-2 pb-1 pt-1 text-sm font-semibold text-muted-foreground">
+          <legend id={id} className="mono-label-sm px-2 pb-1 pt-1 text-faint">
             {FACET_LABEL[facet]}: problems with the other filters
           </legend>
           <ul className="max-h-80 overflow-y-auto">
             {counts.map((c) => (
               <li key={c.key}>
-                <label className={cn("flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-2 text-base hover:bg-muted", c.parts === 0 && !c.selected && "text-muted-foreground")}>
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[var(--info)]"
-                    checked={c.selected}
-                    onChange={() => onChange(c.selected ? sel.filter((v) => v !== c.key) : [...sel, c.key])}
-                  />
+                <label className={cn("flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-1.5 text-sm hover:bg-tile-hover", c.parts === 0 && !c.selected && "text-faint")}>
+                  <input type="checkbox" className="size-4" checked={c.selected} onChange={() => onChange(c.selected ? sel.filter((v) => v !== c.key) : [...sel, c.key])} />
                   <span className="min-w-0 flex-1">{c.key}</span>
-                  <span className="tabular text-sm text-muted-foreground">{units(c.parts)}</span>
+                  <span className="text-xs text-faint">{units(c.parts)}</span>
                 </label>
               </li>
             ))}
           </ul>
         </fieldset>
         {sel.length > 0 && (
-          <button type="button" onClick={() => onChange([])} className="mx-2 mb-1 self-start rounded-sm text-sm font-semibold text-info underline-offset-4 hover:underline">
+          <button type="button" onClick={() => onChange([])} className="mx-2 mb-1 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
             Clear {FACET_LABEL[facet].toLowerCase()}
           </button>
         )}

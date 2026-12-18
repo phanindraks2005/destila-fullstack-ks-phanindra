@@ -35,7 +35,7 @@ test("Back closes one level at a time", async ({ page }) => {
   await page.goBack();
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/\/\?month=2026-12&asOf=2026-12-15$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("December: about 25% of the plan will be built on time.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("December will build about a quarter of its plan on time.");
 });
 
 test("keyboard: focus goes into the panel, stays there, and Escape brings it back", async ({ page }) => {

@@ -32,7 +32,7 @@ describe("scoreTopAction", () => {
 
   it("explains the difference in plain words", () => {
     expect(WHY_THEY_DIFFER).toMatch(/value of the products waiting/);
-    expect(WHY_THEY_DIFFER).toMatch(/units each one really gets built on time/);
+    expect(WHY_THEY_DIFFER).toMatch(/units a call really gets built this month/);
     expect(WHY_THEY_DIFFER).not.toMatch(/\bP10\b|\bP90\b|Monte Carlo|survival|binding|quantile/i);
   });
 });

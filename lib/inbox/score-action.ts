@@ -35,4 +35,4 @@ export function scoreTopAction(steps: readonly PlanStepLite[], owner: string, ca
 
 /** One plain sentence on why the two lists can name different suppliers. */
 export const WHY_THEY_DIFFER =
-  "The two lists can differ. Call first ranks suppliers by the value of the products waiting on them; our score ranks actions by the units each one really gets built on time, and a product short of several parts gains nothing until the last one arrives.";
+  "Why it differs from Call first: that ranks suppliers by the value of the products waiting; the score ranks by the units a call really gets built this month.";

@@ -41,7 +41,7 @@ export function Expandable({ children, lines = 2, className }: { children: React
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          className="mt-1 inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-info underline-offset-4 hover:underline"
+          className="mt-1 inline-flex items-center gap-1 rounded-sm text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           {open ? "Show less" : "Show more"}
           {open ? <ChevronUp aria-hidden className="size-4" /> : <ChevronDown aria-hidden className="size-4" />}

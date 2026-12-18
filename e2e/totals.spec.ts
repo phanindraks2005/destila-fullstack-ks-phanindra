@@ -4,7 +4,7 @@ import { num } from "./helpers";
 const COLS = ["planned", "built", "expected", "atRisk", "lost", "onTime"] as const;
 type Row = Record<(typeof COLS)[number], number>;
 
-// "Totals add up": the month row equals the sum of the day rows, and both equal the plan bar on screen.
+// "Totals add up": the month row equals the sum of the day rows, and both equal the ring on screen.
 for (const month of ["2026-12", "2026-11", "2027-01"]) {
   test(`${month}: month total = sum of days = the plan bar`, async ({ page }) => {
     await page.goto(`/?month=${month}&asOf=2026-12-15`);
@@ -24,16 +24,14 @@ for (const month of ["2026-12", "2026-11", "2027-01"]) {
       expect(r.onTime).toBe(r.built + r.expected);
     }
 
-    // The plan bar at the top says the same numbers (its label and its legend).
-    const bar = page.getByRole("img", { name: /planned units: built on time/ }).first();
-    const label = (await bar.getAttribute("aria-label")) ?? "";
-    const m = label.match(/([\d,]+) planned units: built on time ([\d,]+), expected on time ([\d,]+), at risk ([\d,]+), already lost ([\d,]+)/);
-    expect(m, label).not.toBeNull();
-    expect([m![1], m![2], m![3], m![4], m![5]].map(num)).toEqual([total.planned, total.built, total.expected, total.atRisk, total.lost]);
-
-    const legend = page.getByRole("list", { name: "What the bar shows" }).first().getByRole("listitem");
-    const legendValues = (await legend.allTextContents()).map((t) => num(t.match(/[\d,]+\s*$/)?.[0]));
-    expect(legendValues).toEqual([total.built, total.expected, total.atRisk, total.lost]);
+    // UI v3: the readiness ring says the same numbers. A segment with no units is not drawn (0).
+    const segs = page.getByTestId("ring-seg");
+    await expect(segs.first()).toBeAttached();
+    const bySeg = Object.fromEntries(
+      await segs.evaluateAll((els) => els.map((e) => [e.getAttribute("data-seg"), Number(e.getAttribute("data-units"))])),
+    ) as Record<string, number>;
+    expect(["built", "expected", "atRisk", "lost"].map((k) => bySeg[k] ?? 0)).toEqual([total.built, total.expected, total.atRisk, total.lost]);
+    expect(Object.values(bySeg).reduce((a, v) => a + v, 0)).toBe(total.planned);
 
     // And the headline's "about X of Y planned units" (the number in words for screen readers).
     const headline = page.locator("section[aria-labelledby=headline]");

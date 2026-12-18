@@ -1,5 +1,49 @@
 # Changelog
 
+## UI v3 part 2: search, suppliers, inbox, every screen in v3 (v1.2)
+
+Presentation and two new read-only endpoints: no engine number changed. `npm run backtest -- --source csv` reproduces all 66 table rows of `docs/03_BACKTEST.md`. Full report: `docs/UI_V3_REPORT.md` (part 2).
+
+- **Fixes from the part 1 review:** the trend's range band is lighter in the dark theme (D-071); "Why it's low" now matches Do first: mono rank, a 4 px solid bar sized to the biggest cause, the best action as one line with its gain in lime, and a quiet line when no action can help.
+- **No hatching, icon tiles or boxed callouts anywhere** (D-071, D-077); the full list is in the report.
+- **Ctrl K search** (`GET /api/search`): suppliers, POs, orders, parts and customers, grouped, each with one fact ("+682 if shipped", "approve"); arrow keys and Enter open the drill-down or page; an accessible combobox in a focus-trapped dialog (D-073).
+- **Suppliers:** "Promised dates are rarely kept. Plan on the real ones." 16% of PO lines arrived by their promise; typical delay 8 days domestic, 15 import; every supplier worst first with deliveries, typical delay, on-promise share, open and overdue lines, oldest overdue and the delay the score expects; a row opens the supplier's open POs (D-072).
+- **Problems inbox:** an answer-first overview ("₹34.8 crore of products are waiting on 518 part problems." and where most are stuck), severity counts, seven stages in three phases with the biggest marked, customers counted once, owner cards that open My work; My work with Call first, our plan's top action and why it differs, and a one-line urgent list (D-074). Every filter, search, URL state and count-once total is unchanged.
+- **Every other screen in v3:** action plan (staircase in v3 colours, steps like Do first, "When to act" by bucket), drill-down (text breadcrumbs, one-line notes, quiet in-stock parts, restyled PO timeline), What-if (before and after rings, D-076), How the score works, Data quality; both themes. Status words lose their pills (D-075).
+- **Tests:** 135 unit tests (new: scorecard, search ranking, inbox summary) and 90 end-to-end (new: search by keyboard, suppliers, inbox both modes and owner card to My work, "Why it's low" rows, no stripes on six screens, axe on 24 views). Screenshots of every screen in both themes in `docs/screenshots/v3/`; the README set is refreshed.
+
+## UI v3 part 1: design system, shell, overview
+
+Presentation only: no engine number changed. `npm run backtest` reproduces every table row of `docs/03_BACKTEST.md`. Built on the approved design in `docs/design-v3/`; full report with screenshots against the design: `docs/UI_V3_REPORT.md`.
+
+- **Design system:** one token layer for both themes (near-black dark by default, warm paper "presentation" for projectors), mapped into Tailwind; Archivo with narrowed big numbers, JetBrains Mono for labels, dates and IDs; hairlines and no shadows; lime means only "good / do this" (D-064, D-065, D-069). The tokens are written down in `docs/design-v3/DESIGN.md`.
+- **Shell:** a 216 px sidebar with a ring wordmark and lucide icons, including the new **Suppliers** screen (a placeholder until part 2); a top bar with the as-of date and plan in mono (the date opens a picker), a search box (opens in part 2), the month switch and an icon-only theme button (D-066).
+- **Overview:**
+  - **Needs attention** strip: actions due today or late, POs waiting 50+ days for approval, critical inbox problems, cancelled orders still in the plan; each links to the page that fixes it (D-068).
+  - **The readiness ring:** four arcs that add up to the plan, labelled directly. Point at or tab to an arc to read it in the centre; click or press Enter to list its biggest orders (D-066).
+  - **The score trend:** how this month's score moved each day since the 1st, with its likely range narrowing, from a new endpoint `GET /api/score/trend` that is cached and pre-warmed (D-067).
+  - **"Five calls today lift it to 30.9%"** and **Copy today's brief** (three lines for a chat or email, D-070).
+  - **The month calendar:** each day's on-time share; point at a day for what holds it back most; click to drill in.
+  - **Do first:** the plan's first five steps with owner, urgency and gain.
+  - Kept below the first screen: the by-day table, "Why it's low" with its answers, January's "Start now".
+- **Accessibility:** 0 axe violations on ten views in both themes; contrast for every v3 pair computed; light-theme text steps for status colours (`docs/ACCESSIBILITY.md`, UI v3).
+- **Tests:** 118 unit tests (+20: needs-attention rules, the brief, the trend, the ring and calendar on real data) and 75 end-to-end (+30: the v3 Overview interactions and an axe run per view and theme). Screenshots of every screen in both themes in `docs/screenshots/v3/`.
+
+## UI v2: dark command centre (branch `ui-v2`, not merged)
+
+Presentation only: no engine, API or number changed. `npm run backtest` reproduces all 78 table rows of `docs/03_BACKTEST.md`; 98 unit tests pass. Full report with before/after screenshots: `docs/UI_V2_REPORT.md`.
+
+- **Frame:** a dark theme by default and a one-click light **Presentation** theme for projectors, saved per browser (D-055). A left sidebar with icons (collapsible) and a sticky top bar with the month, the as-of date and the theme replace the top tabs (D-056). Every screen is a grid of cards (D-063).
+- **Overview:** the score as a dial with the likely range on it and four tiles that add up to the plan (D-057); a month calendar heatmap (past and future days look different, today ringed, click a day to drill in) with the stacked bars as a toggle (D-058); "Why it's low" as ranked impact bars with their answers; "What to do first" as a mini staircase and the top five steps.
+- **Action plan:** the staircase as a gradient area with the score at every step; a "When to act" timeline; step cards with owner initials, urgency chips, and the gain after the steps above and alone (D-060).
+- **Drill-down:** breadcrumb chips, a parts strip with the part holding the line back emphasised, a PO timeline (raised → approved → promised → expected, today marked), the supplier's lateness record in a panel (D-061).
+- **What-if:** before and after dials side by side, the change counted up between them, bars for the orders that gain (D-061).
+- **Problems inbox:** the seven stages as a pipeline of filter buttons, owner cards, customer and severity bars, "Call first" as supplier cards with their POs; the count-once note stays under the headline (D-059).
+- **How the score works, Data quality:** the same content in cards; data quality gets a tile per kind of problem with its count.
+- **Motion:** cards rise in a short stagger (CSS), numbers count up, dials fill; all off with reduced motion (D-062).
+- **Accessibility:** 0 axe violations on all nine views in both themes; every contrast pair computed (`docs/ACCESSIBILITY.md`, UI v2). Buttons in the calendar and the inbox are now named by their visible text (WCAG 2.5.3, the inbox bars had this gap in v1); focus outlines are full strength.
+- **Tests:** 98 unit and 45 end-to-end tests pass (34 → 45: the screenshot test now takes nine views in each theme). The plan bar's numbers are read from the four tiles (`data-testid="kpi"`, `data-units`) instead of the hidden legend; no expected number changed. `next build` passes with no database.
+
 ## Phase 6 (final): Docker verified, docs, submission pack
 
 - **Review fix, My work:** under the headline, our December score's top action for the person, linked to that step of the action plan, with one sentence on why it can name a different supplier from Call first (value waiting vs units it really gets built) (D-052).

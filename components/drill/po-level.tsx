@@ -7,7 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { WhatIfInline, type WhatIfChoice } from "@/components/whatif/inline";
 import type { PoDetail } from "@/lib/engine";
 import { api } from "@/lib/ui/api";
-import { addDays, day, dayWithWeekday, units } from "@/lib/ui/format";
+import { addDays, day, units } from "@/lib/ui/format";
+import { Initials } from "@/components/actions/bits";
+import { PoTimeline } from "./po-timeline";
 import { SupplierChart } from "./supplier-chart";
 import { useApi } from "./use-api";
 
@@ -49,62 +51,59 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
           <StatusBadge tone={s.tone} icon={s.icon}>
             {s.label}
           </StatusBadge>
-          <span className="text-base text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {po.lane === "Import" ? "Import" : "Domestic"} supplier, for {orderLabel(po.soId)}
           </span>
         </div>
-        <p className="mt-3 text-[1.75rem] font-semibold leading-snug" data-testid="po-summary">
+        <p className="mt-3 text-[22px] font-semibold leading-snug" data-testid="po-summary">
           {po.summary}
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-        <DateItem label="Raised" value={dayWithWeekday(po.raised)} />
-        <DateItem label="Approved" value={po.approved ? dayWithWeekday(po.approved) : "Not yet"} warn={!po.approved} />
-        <DateItem label="Promised" value={dayWithWeekday(promised)} warn={!!firstOpen && firstOpen.daysOverdue > 0} />
-        {firstOpen?.expected ? (
-          <DateItem label="Expected" value={`around ${day(firstOpen.expected.likely)}`} note={`likely ${day(firstOpen.expected.early)} to ${day(firstOpen.expected.late)}`} />
-        ) : (
-          <DateItem
-            label="Received"
-            value={(() => {
-              const r = po.lines.flatMap((l) => l.receipts).sort((a, b) => b.date.localeCompare(a.date))[0];
-              return r ? dayWithWeekday(r.date) : "Nothing yet";
-            })()}
-          />
-        )}
-        <div className="col-span-2">
-          <dt className="text-sm text-muted-foreground">Owner</dt>
-          <dd className="text-lg font-semibold">
-            {po.buyer.name}
-            <span className="font-normal text-muted-foreground">, {po.buyer.role.toLowerCase()}</span>
-          </dd>
-        </div>
-      </dl>
+      <PoTimeline
+        m={{
+          raised: po.raised,
+          approved: po.approved,
+          promised,
+          expected: firstOpen?.expected ?? null,
+          received: firstOpen ? null : (po.lines.flatMap((l) => l.receipts).sort((x, y) => y.date.localeCompare(x.date))[0]?.date ?? null),
+          asOf,
+          overdueDays: firstOpen ? firstOpen.daysOverdue : 0,
+        }}
+      />
+      <p className="flex items-center gap-3 text-sm">
+        <Initials name={po.buyer.name} size="sm" />
+        <span>
+          <span className="text-muted-foreground">Owner: </span>
+          <span className="font-semibold">{po.buyer.name}</span>
+          <span className="text-muted-foreground">, {po.buyer.role.toLowerCase()}</span>
+        </span>
+      </p>
 
-      <div className="overflow-x-auto rounded-[8px] border border-border">
-        <table className="w-full text-base">
-          <thead className="border-b border-border bg-muted/50 text-left text-sm text-muted-foreground">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Lines of {poId}</caption>
+          <thead className="mono-label-sm border-b border-border text-left text-faint">
             <tr>
-              <th className="px-3 py-2 font-medium">Part</th>
+              <th className="px-3 py-2 pl-0 font-medium">Part</th>
               <th className="px-3 py-2 text-right font-medium">Ordered</th>
               <th className="px-3 py-2 text-right font-medium">Received</th>
               <th className="px-3 py-2 text-right font-medium">In quality check</th>
               <th className="px-3 py-2 text-right font-medium">Still to come</th>
-              <th className="px-3 py-2 font-medium">Promised</th>
+              <th className="px-3 py-2 pr-0 font-medium">Promised</th>
             </tr>
           </thead>
           <tbody className="tabular">
             {po.lines.map((l) => (
-              <tr key={l.poLineId} className="border-b border-border/60 last:border-0">
-                <td className="px-3 py-2">{l.partName}</td>
-                <td className="px-3 py-2 text-right">{units(l.qty)}</td>
-                <td className="px-3 py-2 text-right">{units(l.receivedQty)}</td>
-                <td className="px-3 py-2 text-right">{units(l.awaitingQc)}</td>
-                <td className="px-3 py-2 text-right font-semibold">{units(l.toCome)}</td>
-                <td className="px-3 py-2">
+              <tr key={l.poLineId} className="border-b border-border last:border-0">
+                <td className="px-3 py-2.5 pl-0">{l.partName}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.qty)}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.receivedQty)}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.awaitingQc)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold">{units(l.toCome)}</td>
+                <td className="px-3 py-2.5 pr-0">
                   {day(l.promised)}
-                  {l.daysOverdue > 0 && <span className="ml-1 text-bad">({l.daysOverdue} days ago)</span>}
+                  {l.daysOverdue > 0 && <span className="ml-1 text-urgent">({l.daysOverdue} days ago)</span>}
                 </td>
               </tr>
             ))}
@@ -112,14 +111,14 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
         </table>
       </div>
 
-      <section aria-labelledby="record">
-        <h3 id="record" className="text-lg font-semibold">
+      <section aria-labelledby="record" className="rounded-[14px] border border-border px-[22px] py-4">
+        <h3 id="record" className="text-[17px] font-bold">
           {po.vendorName}&rsquo;s real record
         </h3>
         <div className="mt-3">
           <SupplierChart s={po.supplier} vendorName={po.vendorName} />
         </div>
-        <p className="mt-2 text-base text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           If chased, it can usually be at the gate in about {po.supplier.fastLeadDays} days (its fastest deliveries).
         </p>
       </section>
@@ -127,16 +126,6 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
       {choices.length > 0 && (
         <WhatIfInline asOf={asOf} month={month} choices={choices} defaultDate={addDays(asOf, 3)} orderLabel={orderLabel} />
       )}
-    </div>
-  );
-}
-
-function DateItem({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className={warn ? "text-lg font-semibold text-bad" : "text-lg font-semibold"}>{value}</dd>
-      {note && <dd className="text-sm text-muted-foreground">{note}</dd>}
     </div>
   );
 }

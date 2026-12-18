@@ -4,11 +4,12 @@
  */
 import { DATA_TODAY } from "@/lib/data/constants";
 
+/** The four months in the data, and whether each month's latest plan is final or a draft (the data's plan_status). */
 export const MONTHS = [
-  { id: "2026-10", label: "Oct" },
-  { id: "2026-11", label: "Nov" },
-  { id: "2026-12", label: "Dec" },
-  { id: "2027-01", label: "Jan draft" },
+  { id: "2026-10", label: "Oct", plan: "final" },
+  { id: "2026-11", label: "Nov", plan: "final" },
+  { id: "2026-12", label: "Dec", plan: "final" },
+  { id: "2027-01", label: "Jan draft", plan: "draft" },
 ] as const;
 
 /** First and last date the data can be read "as of": the first plan day to the data's today. */

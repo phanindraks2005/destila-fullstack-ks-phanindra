@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suppliers scorecard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0b10}
+a{color:#d4ff3a}a:hover{color:#f3f2f7}
+.m{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums}
+.btn{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0a0b10;color:#f3f2f7;font-family:'Archivo',sans-serif;display:flex;position:relative">
+  <nav aria-label="Main" style="width:216px;flex:none;padding:26px 14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #1d1e29">
+    <div style="display:flex;align-items:center;gap:9px;padding:0 10px 26px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="#2a2b38" stroke-width="3.5"></circle><path d="M11 3 A8 8 0 0 1 18.6 13.5" fill="none" stroke="#d4ff3a" stroke-width="3.5"></path></svg>
+      <span style="font-weight:800;font-size:19px;font-stretch:88%;letter-spacing:-.01em">destila</span>
+    </div>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 14l4-4"></path><path d="M3.3 19a9 9 0 1 1 17.4 0"></path></svg>Today</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6l2 2 4-4"></path><path d="M3 16l2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 16h8"></path></svg>Action plan</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"></path><path d="M8.5 2h7"></path></svg>What-if</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"></path></svg>Problems inbox</a>
+    <a href="Suppliers.dc.html" style="display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;background:#161722;color:#f3f2f7;text-decoration:none;font-weight:600;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21V9l6 4V9l6 4V5l6 4v12z"></path></svg>Suppliers</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg>How it works</a>
+    <a href="#" style="display:flex;align-items:center;gap:11px;padding:10px 12px;color:#a8a1b3;text-decoration:none;font-size:15px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"></path><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"></path></svg>Data quality</a>
+  </nav>
+  <main style="flex:1;min-width:0;padding:22px 40px;display:flex;flex-direction:column;gap:18px">
+    <header style="display:flex;justify-content:space-between;align-items:center;height:38px">
+      <div class="m" style="color:#a8a1b3">Tue 15 Dec 2026 <span style="color:#5d5868">/</span> <span style="color:#f3f2f7">Suppliers</span></div>
+      <a href="Search.dc.html" style="width:310px;height:38px;box-sizing:border-box;border:1px solid #23242f;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#8d8698;text-decoration:none;font-size:14px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>Search POs, orders, suppliers<span class="m" style="margin-left:auto;border:1px solid #23242f;border-radius:5px;padding:2px 6px;font-size:11px;white-space:nowrap">Ctrl K</span></a>
+    </header>
+    <section style="display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:28px;align-items:end;padding-bottom:18px;border-bottom:1px solid #1d1e29">
+      <h1 style="margin:0;font-size:38px;line-height:1.08;font-weight:800;font-stretch:84%">Promised dates are rarely kept. Plan on the real ones.</h1>
+      <div class="n"><div class="m" style="color:#8d8698">Arrive by promise</div><div style="font-size:44px;font-weight:800;font-stretch:78%;color:#e08a72">16%</div><div style="font-size:13px;color:#8d8698">of deliveries so far</div></div>
+      <div class="n"><div class="m" style="color:#8d8698">Typical delay, domestic</div><div style="font-size:44px;font-weight:800;font-stretch:78%">8 <span style="font-size:20px;color:#a8a1b3">days</span></div><div style="font-size:13px;color:#8d8698">median, first delivery vs promise</div></div>
+      <div class="n"><div class="m" style="color:#8d8698">Typical delay, import</div><div style="font-size:44px;font-weight:800;font-stretch:78%">15 <span style="font-size:20px;color:#a8a1b3">days</span></div><div style="font-size:13px;color:#8d8698">median, first delivery vs promise</div></div>
+    </section>
+    <section style="flex:1;min-height:0">
+      <div class="m" style="display:grid;grid-template-columns:minmax(0,1.6fr) 90px 90px minmax(0,1.5fr) 100px 90px 90px 110px;gap:14px;color:#8d8698;font-size:11px;padding:0 0 8px;border-bottom:1px solid #1d1e29">
+        <span>Supplier, worst first</span><span>Lane</span><span style="text-align:right">Deliveries</span><span>Typical delay</span><span style="text-align:right">On promise</span><span style="text-align:right">Open POs</span><span style="text-align:right">Overdue</span><span style="text-align:right">Oldest overdue</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+        <a href="#" class="n" style="display:grid;grid-template-columns:minmax(0,1.6fr) 90px 90px minmax(0,1.5fr) 100px 90px 90px 110px;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid #1d1e29;color:#f3f2f7;text-decoration:none;font-size:15px">
+          <span style="font-weight:600">{{r.n}}</span>
+          <span style="{{r.ls}}">{{r.l}}</span>
+          <span style="text-align:right;color:#a8a1b3">{{r.d}}</span>
+          <span style="display:flex;align-items:center;gap:10px"><span style="flex:1;height:6px;background:#1d1e29;border-radius:3px;overflow:hidden"><span style="{{r.bar}}"></span></span><span style="width:62px">{{r.m}} days</span></span>
+          <span style="text-align:right;color:#a8a1b3">{{r.o}}%</span>
+          <span style="text-align:right;color:#a8a1b3">{{r.op}}</span>
+          <span style="text-align:right;color:#e08a72;font-weight:600">{{r.od}}</span>
+          <span style="text-align:right">{{r.mx}} days</span>
+        </a>
+      </sc-for>
+      <p style="margin:12px 0 0;font-size:13px;color:#8d8698;max-width:900px">From deliveries up to 15 Dec. These count only POs that have arrived, so slow suppliers look a little better here than they are; the score also counts POs still open, which is why it expects more delay.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      { n: 'Eastline Glass Co.', l: 'Import', d: 73, m: 16, o: 9, op: 36, od: 34, mx: 110 },
+      { n: 'Neelkanth Foam', l: 'Domestic', d: 149, m: 8, o: 20, op: 32, od: 29, mx: 123 },
+      { n: 'Patel Precision Parts', l: 'Domestic', d: 106, m: 8, o: 15, op: 28, od: 27, mx: 78 },
+      { n: 'Sunrise Glass Works', l: 'Domestic', d: 64, m: 12, o: 8, op: 28, od: 26, mx: 113 },
+      { n: 'Hanbit Controls', l: 'Import', d: 67, m: 16, o: 9, op: 27, od: 26, mx: 147 },
+      { n: 'Ujjwal Steel Strips', l: 'Domestic', d: 112, m: 7, o: 19, op: 27, od: 26, mx: 134 },
+      { n: 'Vishwas Electronics', l: 'Domestic', d: 91, m: 10, o: 12, op: 27, od: 25, mx: 75 },
+      { n: 'Shakti Sheet Metal', l: 'Domestic', d: 167, m: 7, o: 22, op: 26, od: 24, mx: 104 },
+      { n: 'Riddhi Siddhi Cartons', l: 'Domestic', d: 185, m: 7, o: 19, op: 29, od: 24, mx: 44 },
+      { n: 'Kiran Electricals', l: 'Domestic', d: 112, m: 7, o: 17, op: 23, od: 20, mx: 88 },
+      { n: 'Shenzhen Brightway PCB', l: 'Import', d: 78, m: 18, o: 10, op: 21, od: 20, mx: 113 }
+    ].map(r => ({ ...r, ls: r.l === 'Import' ? 'color:#7cb8d6;font-size:13px' : 'color:#a8a1b3;font-size:13px', bar: 'display:block;height:100%;width:' + Math.round(r.m / 20 * 100) + '%;background:' + (r.m >= 12 ? '#e08a72' : '#e9a23b') }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>
