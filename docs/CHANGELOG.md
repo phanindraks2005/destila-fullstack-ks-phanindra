@@ -1,6 +1,18 @@
 # Changelog
 
-## UI v3 part 1: design system, shell, overview (branch `ui-v3`, not merged)
+## UI v3 part 2: search, suppliers, inbox, every screen in v3 (v1.2)
+
+Presentation and two new read-only endpoints: no engine number changed. `npm run backtest -- --source csv` reproduces all 66 table rows of `docs/03_BACKTEST.md`. Full report: `docs/UI_V3_REPORT.md` (part 2).
+
+- **Fixes from the part 1 review:** the trend's range band is lighter in the dark theme (D-071); "Why it's low" now matches Do first: mono rank, a 4 px solid bar sized to the biggest cause, the best action as one line with its gain in lime, and a quiet line when no action can help.
+- **No hatching, icon tiles or boxed callouts anywhere** (D-071, D-077); the full list is in the report.
+- **Ctrl K search** (`GET /api/search`): suppliers, POs, orders, parts and customers, grouped, each with one fact ("+682 if shipped", "approve"); arrow keys and Enter open the drill-down or page; an accessible combobox in a focus-trapped dialog (D-073).
+- **Suppliers:** "Promised dates are rarely kept. Plan on the real ones." 16% of PO lines arrived by their promise; typical delay 8 days domestic, 15 import; every supplier worst first with deliveries, typical delay, on-promise share, open and overdue lines, oldest overdue and the delay the score expects; a row opens the supplier's open POs (D-072).
+- **Problems inbox:** an answer-first overview ("₹34.8 crore of products are waiting on 518 part problems." and where most are stuck), severity counts, seven stages in three phases with the biggest marked, customers counted once, owner cards that open My work; My work with Call first, our plan's top action and why it differs, and a one-line urgent list (D-074). Every filter, search, URL state and count-once total is unchanged.
+- **Every other screen in v3:** action plan (staircase in v3 colours, steps like Do first, "When to act" by bucket), drill-down (text breadcrumbs, one-line notes, quiet in-stock parts, restyled PO timeline), What-if (before and after rings, D-076), How the score works, Data quality; both themes. Status words lose their pills (D-075).
+- **Tests:** 135 unit tests (new: scorecard, search ranking, inbox summary) and 90 end-to-end (new: search by keyboard, suppliers, inbox both modes and owner card to My work, "Why it's low" rows, no stripes on six screens, axe on 24 views). Screenshots of every screen in both themes in `docs/screenshots/v3/`; the README set is refreshed.
+
+## UI v3 part 1: design system, shell, overview
 
 Presentation only: no engine number changed. `npm run backtest` reproduces every table row of `docs/03_BACKTEST.md`. Built on the approved design in `docs/design-v3/`; full report with screenshots against the design: `docs/UI_V3_REPORT.md`.
 

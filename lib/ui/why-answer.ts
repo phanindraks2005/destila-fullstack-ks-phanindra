@@ -69,7 +69,7 @@ export function answerFor(w: WhyRow, plan: ChasePlan): CauseAnswer {
   if (w.kind === "lost")
     return {
       kind: "none",
-      text: "Nothing can make these on time again: their day has passed. Build them as soon as the parts allow; the customer still needs them.",
+      text: "No action can make these on time: their day has passed. Build them as soon as the parts allow.",
     };
   if (w.kind === "slips")
     return {

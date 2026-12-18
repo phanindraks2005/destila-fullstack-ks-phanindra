@@ -6,7 +6,7 @@ import { InboxScreen } from "@/components/inbox/inbox-screen";
 import { getInbox } from "@/lib/server/inbox";
 import { getChasePlan, loadEngineData } from "@/lib/server/engine-cache";
 import type { PlanStepLite } from "@/lib/inbox/score-action";
-import { actionText } from "@/lib/ui/copy";
+import { shortActionText } from "@/lib/ui/copy";
 import { loadAny } from "@/lib/server/views";
 import { AS_OF_MAX } from "@/lib/ui/params";
 
@@ -43,7 +43,7 @@ async function planSteps(): Promise<PlanStepLite[] | null> {
     return plan.steps.map((s, i) => ({
       n: i + 1,
       ownerName: s.ownerName,
-      text: actionText(s),
+      text: shortActionText(s),
       gainUnits: s.gainUnits,
       singleGainUnits: s.singleGainUnits,
       vendorName: s.vendorName,

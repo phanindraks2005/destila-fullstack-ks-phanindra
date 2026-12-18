@@ -6,7 +6,9 @@ A kitchen-appliance factory plans what to build each day. This app answers two q
 
 | Month overview | Problems inbox |
 |---|---|
-| ![Month overview: 24.6%, the plan bar, why it's low, what to do first](docs/screenshots/01-month-overview.png) | ![Problems inbox: ₹34.8 crore waiting on 518 part problems](docs/screenshots/06-inbox-overview.png) |
+| ![Today: 24.6% on time in the readiness ring, the month as a calendar, what to do first](docs/screenshots/01-month-overview.png) | ![Problems inbox: ₹34.8 crore waiting on 518 part problems](docs/screenshots/06-inbox-overview.png) |
+| **Drill-down to the part** | **Suppliers** |
+| ![A plan line: about 0 of 50 on time, held back by the induction glass top on PO-4858, 65 days overdue](docs/screenshots/02-drilldown-parts-po.png) | ![Suppliers, worst first: 16% of deliveries arrive by the promised date](docs/screenshots/08-suppliers.png) |
 
 ---
 
@@ -114,7 +116,7 @@ lib/server/     server-only cache, pre-warm, request helpers
 lib/ui/         formatting (totals that add up), plain-words glossary, URL helpers
 scripts/        migrate, seed, db-check, score (CLI), backtest
 tests/          Vitest: data rules, engine, inbox, UI helpers
-e2e/            Playwright: smoke, totals, drill-down, inbox, review fixes, screenshots
+e2e/            Playwright: smoke, totals, drill-down, inbox, review fixes, v3 (search, suppliers), axe, screenshots
 docker/         container start-up script
 ```
 
@@ -131,7 +133,7 @@ npm run backtest                          # every back-test table, from scratch 
 npm run typecheck && npm run lint && npm run build   # the build needs no database
 ```
 
-The e2e tests check each screen loads with its sentence, that totals add up on screen (month = days = plan bar), the drill-down and Back, keyboard focus, the inbox's filters, search, URL state and count-once totals, and they re-take the screenshots in `docs/screenshots/`.
+The e2e tests check each screen loads with its sentence, that totals add up on screen (month = ring = calendar days), the drill-down and Back, keyboard focus, the inbox's filters, search, URL state and count-once totals, and they re-take the screenshots in `docs/screenshots/`.
 
 Other commands: `npm run db:check` (row counts and issues), `npm run score -- --asOf 2026-12-15 --month 2026-12` (score, range and action plan in the terminal; for a past month it also prints what was really built).
 

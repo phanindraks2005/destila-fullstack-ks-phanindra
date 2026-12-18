@@ -41,9 +41,10 @@ for (const theme of ["dark", "presentation"] as const) {
       expect(await axe(page)).toEqual([]);
     });
 
-    // The other screens keep their v2 layout in part 1 but now wear the v3 tokens: check them too.
+    // Every other screen, restyled to v3 in part 2.
     for (const [name, path, ready] of [
-      ["Suppliers placeholder", `/suppliers?${VIEW}`, "h1"],
+      ["Suppliers", `/suppliers?${VIEW}`, "[data-testid=supplier-table]"],
+      ["Suppliers, one opened", `/suppliers?${VIEW}&vendor=V01`, "[data-testid=supplier-pos]"],
       ["Drill-down, line", `/?${VIEW}&day=2026-12-22&order=SO-167&line=PL-00508`, "[role=dialog] h2"],
       ["Drill-down, PO", `/?${VIEW}&day=2026-12-22&order=SO-168&line=PL-00516&po=PO-4785`, "[data-testid=po-timeline]"],
       ["Action plan", `/actions?${VIEW}`, "[data-testid=plan-steps]"],
@@ -59,5 +60,16 @@ for (const theme of ["dark", "presentation"] as const) {
         await page.waitForTimeout(500);
         expect(await axe(page)).toEqual([]);
       });
+
+    test("Search: no axe violations with results open", async ({ page }) => {
+      await page.goto(`/suppliers?${VIEW}`);
+      await expect(page.getByTestId("supplier-table")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.keyboard.press("Control+k");
+      await page.getByTestId("search-input").fill("sunrise");
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.keyboard.press("ArrowDown");
+      expect(await axe(page)).toEqual([]);
+    });
   });
 }

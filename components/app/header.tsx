@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   BookOpen,
   CalendarDays,
@@ -25,6 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { AS_OF_MAX, AS_OF_MIN, MONTHS, href, viewOf, type View } from "@/lib/ui/params";
 import { dayWithWeekday, monthName } from "@/lib/ui/format";
+import { SearchPalette } from "./search-palette";
 import { useSidebarCollapsed, useTheme } from "./theme";
 
 /** The screens, in the order of the morning review (UI v3, D-066). */
@@ -136,7 +137,9 @@ export function AppTopBar() {
   const router = useRouter();
   const view = viewOf(sp);
   const [pending, start] = useTransition();
-  const inbox = pathname.startsWith("/inbox") || pathname.startsWith("/suppliers");
+  // The inbox is today's export (no month, no as-of date); Suppliers has a date but no month.
+  const inbox = pathname.startsWith("/inbox");
+  const noMonth = inbox || pathname.startsWith("/suppliers");
   const go = (next: { month?: string; asOf?: string }) => start(() => router.push(href(pathname, { ...view, ...next })));
   const date = inbox ? AS_OF_MAX : view.asOf;
 
@@ -156,8 +159,13 @@ export function AppTopBar() {
         <span className="sr-only">,</span> <span className="text-foreground">{contextOf(pathname, view)}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
-        <SearchBox />
-        {!inbox && (
+        <SearchBox view={view} />
+        {noMonth && view.asOf !== AS_OF_MAX && !inbox && (
+          <button type="button" onClick={() => go({ asOf: AS_OF_MAX })} className="h-[38px] rounded-[8px] px-2 text-sm text-foreground underline underline-offset-4">
+            Back to today
+          </button>
+        )}
+        {!noMonth && (
           <>
             <div role="group" aria-label="Month" className="flex gap-0.5 rounded-[8px] border border-input p-[3px] text-sm">
               {MONTHS.map((m) => (
@@ -229,30 +237,39 @@ function AsOfPicker({ view, onPick }: { view: View; onPick: (asOf: string) => vo
 }
 
 /**
- * The search box (the palette itself arrives with the Suppliers page, UI v3 part 2). It is a
- * real button now, so it is in the tab order and says plainly that it is not ready yet.
+ * The search box: opens the Ctrl K palette (UI v3 part 2, D-073), by click or with Ctrl K /
+ * Cmd K anywhere. Its name is its visible text; the shortcut is announced too.
  */
-function SearchBox() {
+function SearchBox({ view }: { view: View }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            aria-disabled="true"
-            aria-describedby="search-soon"
-            className="flex h-[38px] w-[220px] items-center gap-2.5 rounded-[8px] border border-input px-3 text-left text-sm text-faint min-[1360px]:w-[310px]"
-          />
-        }
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
+        data-testid="search-open"
+        className="flex h-[38px] w-[220px] items-center gap-2.5 rounded-[8px] border border-input px-3 text-left text-sm text-faint transition-colors hover:border-hairline-strong hover:text-foreground min-[1360px]:w-[310px]"
       >
         <Search aria-hidden className="size-4 shrink-0" />
         {/* Narrow top bars say "Search"; the full hint needs the wider box (never cut off). */}
         <span className="min-[1360px]:hidden">Search</span>
-        <span className="hidden min-[1360px]:inline">Search POs, orders, suppliers</span>
+        <span className="hidden min-[1360px]:inline">Search POs, orders, suppliers</span>{" "}
         <kbd className="mono-label-sm ml-auto shrink-0 whitespace-nowrap rounded-[5px] border border-input px-1.5 py-0.5 font-normal">Ctrl K</kbd>
-      </TooltipTrigger>
-      <TooltipContent id="search-soon">Search is coming in the next update.</TooltipContent>
-    </Tooltip>
+      </button>
+      <SearchPalette open={open} onOpenChange={setOpen} view={view} />
+    </>
   );
 }
 

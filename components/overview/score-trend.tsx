@@ -89,7 +89,7 @@ export function ScoreTrend({ month, asOf }: { month: string; asOf: string }) {
         }}
         onMouseLeave={() => setHover(null)}
       >
-        <path d={p.band} fill="var(--seg-expected)" fillOpacity={0.16} />
+        <path d={p.band} fill="var(--seg-expected)" style={{ fillOpacity: "var(--band-opacity)" }} data-testid="trend-band" />
         <path d={p.line} fill="none" stroke="var(--foreground)" strokeWidth={1.8} strokeLinejoin="round" />
         {hover !== null && pts.length > 1 && (
           <line x1={2 + (hover / (pts.length - 1)) * (SW - 4)} x2={2 + (hover / (pts.length - 1)) * (SW - 4)} y1={0} y2={SH} stroke="var(--leader)" strokeWidth={1} />

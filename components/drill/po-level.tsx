@@ -51,11 +51,11 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
           <StatusBadge tone={s.tone} icon={s.icon}>
             {s.label}
           </StatusBadge>
-          <span className="text-base text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {po.lane === "Import" ? "Import" : "Domestic"} supplier, for {orderLabel(po.soId)}
           </span>
         </div>
-        <p className="mt-3 text-[1.75rem] font-semibold leading-snug" data-testid="po-summary">
+        <p className="mt-3 text-[22px] font-semibold leading-snug" data-testid="po-summary">
           {po.summary}
         </p>
       </div>
@@ -71,8 +71,8 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
           overdueDays: firstOpen ? firstOpen.daysOverdue : 0,
         }}
       />
-      <p className="flex items-center gap-3 text-base">
-        <Initials name={po.buyer.name} />
+      <p className="flex items-center gap-3 text-sm">
+        <Initials name={po.buyer.name} size="sm" />
         <span>
           <span className="text-muted-foreground">Owner: </span>
           <span className="font-semibold">{po.buyer.name}</span>
@@ -80,29 +80,30 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
         </span>
       </p>
 
-      <div className="overflow-x-auto rounded-[8px] border border-border">
-        <table className="w-full text-base">
-          <thead className="border-b border-border bg-raised text-left text-sm text-muted-foreground">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Lines of {poId}</caption>
+          <thead className="mono-label-sm border-b border-border text-left text-faint">
             <tr>
-              <th className="px-3 py-2 font-medium">Part</th>
+              <th className="px-3 py-2 pl-0 font-medium">Part</th>
               <th className="px-3 py-2 text-right font-medium">Ordered</th>
               <th className="px-3 py-2 text-right font-medium">Received</th>
               <th className="px-3 py-2 text-right font-medium">In quality check</th>
               <th className="px-3 py-2 text-right font-medium">Still to come</th>
-              <th className="px-3 py-2 font-medium">Promised</th>
+              <th className="px-3 py-2 pr-0 font-medium">Promised</th>
             </tr>
           </thead>
           <tbody className="tabular">
             {po.lines.map((l) => (
-              <tr key={l.poLineId} className="border-b border-border/60 last:border-0">
-                <td className="px-3 py-2">{l.partName}</td>
-                <td className="px-3 py-2 text-right">{units(l.qty)}</td>
-                <td className="px-3 py-2 text-right">{units(l.receivedQty)}</td>
-                <td className="px-3 py-2 text-right">{units(l.awaitingQc)}</td>
-                <td className="px-3 py-2 text-right font-semibold">{units(l.toCome)}</td>
-                <td className="px-3 py-2">
+              <tr key={l.poLineId} className="border-b border-border last:border-0">
+                <td className="px-3 py-2.5 pl-0">{l.partName}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.qty)}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.receivedQty)}</td>
+                <td className="px-3 py-2.5 text-right">{units(l.awaitingQc)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold">{units(l.toCome)}</td>
+                <td className="px-3 py-2.5 pr-0">
                   {day(l.promised)}
-                  {l.daysOverdue > 0 && <span className="ml-1 text-bad">({l.daysOverdue} days ago)</span>}
+                  {l.daysOverdue > 0 && <span className="ml-1 text-urgent">({l.daysOverdue} days ago)</span>}
                 </td>
               </tr>
             ))}
@@ -110,14 +111,14 @@ export function PoLevel({ poId, asOf, month, orderLabel }: { poId: string; asOf:
         </table>
       </div>
 
-      <section aria-labelledby="record" className="rounded-xl border border-border bg-raised/60 p-5">
-        <h3 id="record" className="text-lg font-semibold">
+      <section aria-labelledby="record" className="rounded-[14px] border border-border px-[22px] py-4">
+        <h3 id="record" className="text-[17px] font-bold">
           {po.vendorName}&rsquo;s real record
         </h3>
         <div className="mt-3">
           <SupplierChart s={po.supplier} vendorName={po.vendorName} />
         </div>
-        <p className="mt-2 text-base text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           If chased, it can usually be at the gate in about {po.supplier.fastLeadDays} days (its fastest deliveries).
         </p>
       </section>

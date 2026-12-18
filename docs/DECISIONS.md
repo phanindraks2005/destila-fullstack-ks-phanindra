@@ -682,3 +682,48 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
   The draft month says "January draft plan"; with fewer steps line 3 says "The top step lifts it to …" or "It stays at …"; with no steps line 2 says nothing left would add a unit. The button writes with the clipboard API, falls back to `execCommand("copy")`, and if both are blocked shows the text selected with "Press Ctrl C". "Brief copied" shows for 2 s and is announced.
 - **Why:** The planner's morning job is to tell the buyers what to chase; the brief is that message, with the same numbers as the screen (gains are the plan's cumulative gains, D-033).
 - **Impact:** `lib/ui/brief.ts`, unit-tested; e2e checks the clipboard text and the fallback.
+
+## D-071 · UI v3 part 2: no hatching; the trend's range band in the dark theme
+
+- **Decision:** Every hatched or striped fill is gone (the plan bar, the PO timeline's overdue stretch, the supplier chart's faded bars, the what-if order bars, "Why it's low"). At risk and lost are solid fills of their colour; a faint bar is the same colour at lower opacity. The trend's range band uses one token, `--band-opacity`: **0.11 in the dark theme, 0.16 in the light theme** (the design's value), also used by the action plan's staircase area and the PO timeline's expected window.
+- **Why:** The words and numbers next to every mark already say what it is (status = icon + word, ring and bars labelled directly), so hatching added noise without adding a signal (review of part 1). On the band: the design's #7cb8d6 at 16% over the dark page measures 1.35 : 1 against the page and read as a slab beside the line; at 11% it is 1.2 : 1, the same step the light theme's band makes against paper, so the two themes look alike. Geometry and colour are the design's.
+- **Alternatives:** 16% in both themes (what the design file says; heavier in dark, the complaint in the review); a stroke-only band (loses the "range" reading).
+- **Impact:** `app/globals.css` (no `.hatch-*`, `--hatch-mix`, `.float`, `.glow-score` any more), `plan-bar.tsx`, `po-timeline.tsx`, `supplier-chart.tsx`, `whatif/result.tsx`, `score-trend.tsx`, `staircase.tsx`. An e2e test fails if any gradient or SVG pattern is drawn on six screens.
+
+## D-072 · Supplier scorecards: definitions
+
+- **Decision:** From what was known on the as-of date only (POs raised before it, receipts before it). **Deliveries** = PO lines with a first receipt before the date. **Typical delay** = median of (first receipt − promised date) over those, shown in whole days, halves to the even day. **On promise** = share of the lines that can be judged (promise passed, or delivered) whose first receipt came on or before the promise. **Open lines / overdue / oldest overdue** count PO lines with something still to come. Worst first = most overdue lines, then most open lines, then the oldest overdue. **Score expects** = the engine's own expected delay for that supplier (its learned delay model with the lane prior, the number the score uses), shown beside the plain median.
+- **Why:** 16% of 2,120 judged lines arrived by the promise on 15 Dec; the typical first delivery is 8 days late for domestic suppliers and 15 for imports. A delivered-only median flatters a slow supplier (its worst lines have not arrived yet), which is why the page says so and links to How it works, and why "Score expects" (which counts the open lines that are already late) is often higher: Eastline 16 days typical, 23 expected.
+- **Alternatives:** count POs instead of PO lines (a PO with one late line of three would look on time); include not-yet-due lines in "on promise" (they cannot be judged yet; this is why Eastline shows 10% where the mock says 9%, and Kiran 18% for 17%).
+- **Impact:** `lib/engine/scorecard.ts` (pure, unit-tested), `lib/server/suppliers.ts`, `/suppliers`, `components/suppliers/`. The engine itself is unchanged; the back-test reproduces every row.
+
+## D-073 · Ctrl K search: one index per view, grouped results
+
+- **Decision:** `GET /api/search?q&month&asOf` searches an index built once per (asOf, month) and cached (LRU of 4): suppliers, POs (open, as of the date), orders, parts and customers, each with one fact ("69 days overdue", "+682 if shipped", "approve"). A query that names one supplier best gets the design's layout: the supplier, its three POs with the biggest gain, and the orders waiting on it; otherwise results are grouped by kind, the best-matching kind first, four each. Enter opens the drill-down at that PO / order / line and part, the supplier's row on /suppliers, or the customer's problems in the inbox. The palette is a modal dialog (focus trap, Esc returns focus) holding an ARIA combobox with `aria-activedescendant`.
+- **Why:** The design shows one fact per result that says why to open it; the PO gain is the action plan's own single gain, so the number matches the plan screen.
+- **Alternatives:** search on the client from the page's data (the inbox and supplier data are not on every page); fuzzy matching (IDs and names are short; prefix/word matching is predictable).
+- **Impact:** `lib/ui/search.ts` (pure, unit-tested), `lib/server/search.ts`, `app/api/search/route.ts`, `components/app/search-palette.tsx`, header. Differences from the mock: PO-4832 shows +66 (the plan's single gain on 15 Dec; the mock says +74) and the second order waiting on Sunrise is SO-170 (the mock shows SO-169, which has no Sunrise PO line at risk).
+
+## D-074 · Problems inbox v3: answer-first overview and My work
+
+- **Decision:** Overview: the headline is the count-once value and problem count; the sentence under it is worked out from the data: the phase holding the most problems ("before the order / with the supplier / after the supplier"), opening with "Most are stuck" only if that phase holds over half, else "The biggest share is stuck", then its biggest stage in words. The seven stages sit in three phases with count, value (each product once) and the median days stuck; the biggest is outlined. Owner cards show roles from `people.csv` and open that person's My work. My work: headline "N problems wait on you. C are critical. Call X first.", Call first cards, our December plan's top action for that person with why it can differ, and the urgent list one line per field, ten shown, "Show all" for the rest. Below 1,400 px the two columns stack.
+- **Why:** On 15 Dec 194 of 518 problems are after the supplier (37%), so "most" would be false; the sentence must stay true for any filter. One line per field keeps the urgent list scannable; ten covers every critical problem of a typical buyer's first screen.
+- **Impact:** `lib/inbox/summary.ts` (pure, unit-tested), `components/inbox/inbox-screen.tsx`, `my-work.tsx`, `filter-bar.tsx`, `tree.tsx`. All filters, search, URL state and count-once totals are unchanged and still tested.
+
+## D-075 · Status words without pills; quiet "in stock"
+
+- **Decision:** A status is its icon and word in the status's text colour, with no pill or tinted background. In the drill-down, "In stock" is drawn in the secondary text colour, not lime.
+- **Why:** Pills were the v1/v2 look and doubled the colour; a product line has up to 13 parts, and 12 lime "In stock" tiles made the one late part harder to see. Lime means "good / do this", and in stock needs no action.
+- **Impact:** `components/app/status.tsx`, `drill-panel.tsx`.
+
+## D-076 · What-if: before and after as small readiness rings
+
+- **Decision:** The v2 dials are replaced by two small rings in the Overview's ring language: "Today" in the caption grey, "With this change" in the expected-on-time colour, the score and its caption as text in the middle, the change in units between them.
+- **Why:** The task asked for rings instead of dials; one visual language for "the score" across screens.
+- **Impact:** `components/app/score-ring.tsx` (new), `components/whatif/result.tsx`; `score-gauge.tsx` deleted.
+
+## D-077 · One-line notes instead of boxed callouts
+
+- **Decision:** Notes, warnings and states are one line: a 16 px lucide icon, a bold lead-in and plain text, with no box, border or tinted fill. This covers the drill-down's "The part holding it back", "Its day has passed" and "Design not approved", the error and empty states, the Overview's "What really happened", and "Why it's low"'s answers.
+- **Why:** The design's rule: panels only where they group, no boxed callouts. A box around one sentence competes with the content it annotates.
+- **Impact:** `drill-panel.tsx` (`Note`), `components/app/states.tsx`, `app/page.tsx`, `why-low.tsx`.

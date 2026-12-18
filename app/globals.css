@@ -196,14 +196,16 @@
   --now-ink: var(--d-lime);
   --on-mark: var(--d-page);
 
-  /* component: charts. Ring and bar marks; at risk and lost also hatched where they are areas. */
+  /* component: charts. Ring and bar marks, solid fills (no hatching, D-071): words and numbers carry the meaning too. */
   --seg-built: var(--d-lime);
   --seg-expected: var(--d-blue);
   --seg-risk: var(--d-amber);
   --seg-lost: var(--d-clay);
   --seg-planned: var(--d-hairline);
   --ring-track: var(--d-nav);
-  --hatch-mix: var(--d-page);
+  /* The trend's likely-range band: expected blue at a tint. 16% (the mock's value) reads as a slab
+     on near-black (1.35:1 to the page); 11% gives the same 1.2:1 step as the light band (D-071). */
+  --band-opacity: 0.11;
   --chart-grid: var(--d-hairline);
   --chart-axis: var(--d-text-3);
   --chart-1: var(--d-blue);
@@ -223,9 +225,6 @@
 
   /* component: depth. v3 has no shadows and no glows (anti-AI rules, D-065). */
   --card-highlight: none;
-  --shadow-float: 0 0 0 1px var(--d-control);
-  --glow-score: none;
-  --glow-now: none;
   --scrim: rgb(5 6 9 / 60%);
 
   --sidebar: var(--d-page);
@@ -290,7 +289,7 @@ html[data-theme="presentation"] {
   --seg-lost: var(--l-clay);
   --seg-planned: var(--l-hairline);
   --ring-track: var(--l-nav);
-  --hatch-mix: var(--l-page);
+  --band-opacity: 0.16;
   --chart-grid: var(--l-hairline);
   --chart-axis: var(--l-text-3);
   --chart-1: var(--l-blue);
@@ -308,9 +307,6 @@ html[data-theme="presentation"] {
   --heat-ink-hi: var(--l-page);
 
   --card-highlight: none;
-  --shadow-float: 0 0 0 1px var(--l-control);
-  --glow-score: none;
-  --glow-now: none;
   --scrim: rgb(23 22 27 / 28%);
 
   --sidebar: var(--l-page);
@@ -401,25 +397,6 @@ html[data-theme="presentation"] {
   background: var(--card);
   border: 1px solid var(--border);
   box-shadow: var(--card-highlight);
-}
-.float {
-  box-shadow: var(--shadow-float);
-}
-.glow-score {
-  text-shadow: var(--glow-score);
-}
-@media (forced-colors: active) {
-  .glow-score {
-    text-shadow: none;
-  }
-}
-
-/* Diagonal hatch for "at risk" and "already lost" parts, so colour is never the only signal. */
-.hatch-risk {
-  background-image: repeating-linear-gradient(135deg, var(--seg-risk) 0 3px, color-mix(in oklab, var(--seg-risk) 55%, var(--hatch-mix)) 3px 7px);
-}
-.hatch-lost {
-  background-image: repeating-linear-gradient(45deg, var(--seg-lost) 0 3px, color-mix(in oklab, var(--seg-lost) 55%, var(--hatch-mix)) 3px 7px);
 }
 
 /*

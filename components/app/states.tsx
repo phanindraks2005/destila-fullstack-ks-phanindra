@@ -2,15 +2,15 @@ import { AlertCircle, Inbox } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-/** A plain message when something could not be loaded: what happened and what to do. */
+/** A plain message when something could not be loaded: what happened and what to do. One line, no box (v3). */
 export function ErrorState({ title = "This could not be loaded", message, className, heading }: { title?: string; message: string; className?: string; heading?: "h1" | "h2" }) {
   const Title = heading ?? "p";
   return (
-    <div role="alert" className={cn("flex max-w-2xl gap-4 rounded-xl border border-bad/40 bg-bad-soft p-6", className)}>
-      <AlertCircle aria-hidden className="mt-0.5 size-6 shrink-0 text-bad" />
+    <div role="alert" className={cn("flex max-w-2xl gap-2.5", className)}>
+      <AlertCircle aria-hidden className="mt-1 size-4 shrink-0 text-urgent" />
       <div>
-        <Title className="text-lg font-semibold">{title}</Title>
-        <p className="mt-1 text-base">{message}</p>
+        <Title className="text-base font-semibold">{title}</Title>
+        <p className="mt-0.5 text-base text-muted-foreground">{message}</p>
       </div>
     </div>
   );
@@ -20,11 +20,11 @@ export function ErrorState({ title = "This could not be loaded", message, classN
 export function EmptyState({ title, message, children, heading }: { title: string; message: string; children?: React.ReactNode; heading?: "h1" | "h2" }) {
   const Title = heading ?? "p";
   return (
-    <div className="flex max-w-2xl gap-4 rounded-xl border border-dashed border-hairline-strong bg-card p-6">
-      <Inbox aria-hidden className="mt-0.5 size-6 shrink-0 text-muted-foreground" />
+    <div className="flex max-w-2xl gap-2.5">
+      <Inbox aria-hidden className="mt-1 size-4 shrink-0 text-faint" />
       <div>
-        <Title className="text-lg font-semibold">{title}</Title>
-        <p className="mt-1 text-base text-muted-foreground">{message}</p>
+        <Title className="text-base font-semibold">{title}</Title>
+        <p className="mt-0.5 text-base text-muted-foreground">{message}</p>
         {children}
       </div>
     </div>
@@ -36,8 +36,8 @@ export function PageSkeleton({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-live="polite">
       <p className="sr-only">{label}</p>
-      {/* The shape of a screen in v2: a hero card, four tiles, two cards side by side. */}
-      <div className="panel flex items-center gap-8 rounded-2xl p-8">
+      {/* The shape of a v3 screen: the hero on the page (ring and headline), then two panels side by side. */}
+      <div className="flex items-center gap-8 py-4">
         <Skeleton className="size-48 rounded-full" />
         <div className="flex-1 space-y-3">
           <Skeleton className="h-9 w-3/4" />
@@ -45,14 +45,9 @@ export function PageSkeleton({ label }: { label: string }) {
           <Skeleton className="mt-6 h-4 w-full" />
         </div>
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[7fr_5fr]">
-        <Skeleton className="h-[380px] rounded-xl" />
-        <Skeleton className="h-[380px] rounded-xl" />
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_1fr]">
+        <Skeleton className="h-[380px] rounded-[14px]" />
+        <Skeleton className="h-[380px] rounded-[14px]" />
       </div>
       <p className="mt-6 text-base text-muted-foreground">{label}</p>
     </div>

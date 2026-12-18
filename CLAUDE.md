@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Status: v1.0, submitted (Phase 6 final). Branch `ui-v3` (from `ui-v2`): the approved v3 design in docs/design-v3/, part 1 = design system, shell, Overview (presentation only, not merged; docs/UI_V3_REPORT.md).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.2 = UI v3 (parts 1 and 2) merged into master: the approved design in docs/design-v3/ on every screen, plus Ctrl K search and the Suppliers screen (presentation only; engine numbers unchanged; docs/UI_V3_REPORT.md). v1.0 is the original submission.** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
@@ -49,12 +49,14 @@ PGlite allows one process: stop the dev server before `npm run backtest`/`score`
 - **Two "call first" answers are both shown:** My work puts our plan's top action for the person under Call first, with why they can differ (`lib/inbox/score-action.ts`, D-052).
 - **Inbox state is in the URL** (`mode=work`, repeatable `customer`, `owner`, `stage`, `severity`, `vendor`, `cause`, and `q`), mirrored in local state with a `popstate` listener (D-051).
 - **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
-- **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
+- **Colour is never the only signal**: status = icon + word + colour (no pill); marks are labelled with words and numbers. No hatching or stripes: solid fills, faint = same colour at lower opacity (D-071; an e2e test checks six screens). Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
 - **Keyboard:** focus never falls back to the page after an action (D-042). Respect reduced motion (Recharts `isAnimationActive="auto"`).
 - **Two themes (D-055, v3 tokens D-064):** dark is `:root`, Presentation (light) is `html[data-theme="presentation"]`. All colours are tokens in `app/globals.css` (primitives `--d-*`/`--l-*` → semantic → Tailwind): `bg-background`, `bg-strip`, `bg-raised` (tile), `bg-nav-active`, `border-border` (hairline), `border-input` (control), `text-muted-foreground` (text-2), `text-faint` (text-3), `text-good`, `text-urgent`, `bg-seg-*`. Never raw hex in components; check both themes for any new colour pair. Text in a status colour uses the `text-*` tokens (darker light-theme steps, D-069), never the `seg-*` mark colours.
-- **v3 look (docs/design-v3/DESIGN.md, D-065):** no shadows, glows, gradients or blur; no emoji or text glyphs as icons (lucide, arrows too); lime means only "good / do this" (focus rings are the text colour); panels only where they group, the hero has no card. Archivo (`font-sans`, big numbers `.num-hero`/`.headline-v3`), JetBrains Mono labels (`.mono-label` 12 px, `.mono-label-sm` 11 px); radius 8 controls/tiles, 12 strip, 14 panels.
+- **v3 look (docs/design-v3/DESIGN.md, D-065):** no shadows, glows, gradients or blur; no emoji or text glyphs as icons (lucide, arrows too); lime means only "good / do this" (focus rings are the text colour); panels only where they group, the hero has no card (`Card` is the 14 px hairline panel); notes and states are one line with a 16 px icon, never a box (D-077). Archivo (`font-sans`, big numbers `.num-hero`/`.headline-v3`), JetBrains Mono labels (`.mono-label` 12 px, `.mono-label-sm` 11 px); radius 8 controls/tiles, 12 strip, 14 panels.
 - **Overview (v3):** the ring's arcs carry `data-testid="ring-seg"`, `data-seg` and `data-units`; e2e totals read them (a missing arc = 0). The needs-attention rules are pure in `lib/ui/attention.ts` (D-068); the brief text in `lib/ui/brief.ts` (D-070); the trend in `lib/ui/trend.ts` + `lib/server/trend.ts` (D-067).
-- **Buttons are named by what they show** (WCAG 2.5.3): an `aria-label` must repeat the visible text in the order it is shown, then add words ("Received, short: 181 problems, 75 products. Filter the list."). Put `{" "}` between adjacent text spans.
+- **Buttons are named by what they show** (WCAG 2.5.3): axe's label-in-name check wants the visible text word for word inside an `aria-label`. For buttons with several visible parts, drop the `aria-label` and add the extra words as `sr-only` spans in place (the inbox's stage, owner, customer, severity and Call first buttons). Put `{" "}` between adjacent text spans.
+- **Search (D-073):** Ctrl K / Cmd K or the top-bar box; `GET /api/search` builds one index per (asOf, month), cached; pure ranking and grouping in `lib/ui/search.ts`. Results open the drill-down (`po`, `order`, `line` + `part`), `/suppliers?vendor=` or the inbox.
+- **Suppliers (D-072):** pure `lib/engine/scorecard.ts` (from receipts and POs before the date only), served by `lib/server/suppliers.ts`; the open supplier is `?vendor=` in the URL.
 
 ## Folder map
 
@@ -66,7 +68,7 @@ app/
   inbox/                    Problems inbox (/inbox[?mode=work&owner&customer&stage&severity&vendor&cause&q])
   how-it-works/             How the score works + back-test + reliability chart
   data-quality/             data_issues by type (/data-quality[?type=])
-  suppliers/                placeholder (supplier scorecards come in UI v3 part 2)
+  suppliers/                supplier scorecards (/suppliers[?vendor=]), worst first; a row opens its open POs
   layout.tsx header in components/app; error.tsx, not-found.tsx (plain messages)
 app/api/
   score/route.ts            GET  ?asOf&month          score tree + views + plan lines
@@ -78,11 +80,12 @@ app/api/
   backtest/route.ts         GET                       the three back-tests (Oct train, Nov and 1-14 Dec test)
   data-issues/route.ts      GET  [?type]              loader issues, grouped
   inbox/route.ts            GET  [?filters&mode&q]    inbox rows, totals counted once, facet counts, call-first
+  search/route.ts           GET  ?q&asOf&month        Ctrl K results, grouped, one fact each
 components/
-  app/                      sidebar + top bar (header), card, score-gauge (dial), theme hooks, count-up, plan-bar, status badges, states
-  overview/ drill/ actions/ whatif/ method/ inbox/   one folder per screen; drill/ = side panel, parts strip, PO level + timeline;
+  app/                      sidebar + top bar (header), search-palette (Ctrl K), card, score-ring (what-if), theme hooks, count-up, plan-bar, status, states
+  overview/ drill/ actions/ whatif/ method/ inbox/ suppliers/   one folder per screen; drill/ = side panel, parts strip, PO level + timeline;
                             overview/ = readiness (ring + calendar + order list), attention-strip, score-trend, do-first,
-                            copy-brief, day-table; actions/staircase; inbox/bars = bars, pipeline, owner cards
+                            copy-brief, day-table, why-low; actions/staircase; inbox/ = inbox-screen (overview + My work), my-work, filter-bar, tree
   ui/                       shadcn (Base UI) primitives
 instrumentation.ts          pre-warms December's score, plan and back-tests at server start (D-038)
 lib/
@@ -98,23 +101,27 @@ lib/
     backtest.ts             back-test harness: truth, reliability, coverage (scripts/backtest.ts)
     whatIf.ts               overrides -> scenario -> delta
     po.ts                   poDetail(): one PO as known on the as-of date + supplier record
+    scorecard.ts            supplierBoard() / openLines(): supplier scorecards as of a date
     dist.ts rng.ts dates.ts params.ts types.ts
   data/                     CSV -> clean rows + data_issues (pure); engine-input.ts maps them to EngineData
   db/                       Drizzle schema, client (Postgres or PGlite), engine-data.ts (DB -> EngineData)
   server/                   server-only: engine-cache.ts (data + LRU of prepared scores, plan, back-tests, issues),
                             http.ts (zod, errors), views.ts (page data, needs-attention input, plain error messages),
-                            inbox.ts (inbox rows), trend.ts (score per day, cached per point)
+                            inbox.ts (inbox rows), trend.ts (score per day, cached per point), search.ts (Ctrl K index),
+                            suppliers.ts (scorecards + open POs per supplier)
   inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts,
+                            summary.ts (stages in three phases, the lead sentence, owners),
                             score-action.ts (our plan's top action per person, for My work)
   ui/                       pure UI helpers: format (apportion), copy (glossary), overview (ring segments, headline), attention,
-                            brief, trend, parts, params, why-answer, api client, theme-script
+                            brief, trend, parts, params, why-answer, search (ranking, groups), api client, theme-script
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
 tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
 tests/inbox/ tests/ui/      inbox model (fixtures + real data), cause answers
-e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, overview-v3, a11y (axe, both themes),
-                            screenshots (docs/screenshots/v3/{dark,presentation}, + 1280 x 800 Overview)
+e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, overview-v3, v3-part2 (search, suppliers,
+                            why-low, no stripes), a11y (axe, 24 views, both themes), screenshots (docs/screenshots/v3/{dark,presentation},
+                            + 1280 x 800 Overview; the dark set also refreshes the README's docs/screenshots/01-09)
 docker/entrypoint.sh        container start-up: data check -> migrate -> seed -> serve -> "Ready"
 docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
                             UI_DIRECTION (+ _V2), UI_V2_REPORT, UI_V3_REPORT, ACCESSIBILITY, design-v3/ (approved mocks + DESIGN.md),

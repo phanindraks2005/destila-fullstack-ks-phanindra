@@ -213,34 +213,34 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
   const needsDate = kind === "arrives" || kind === "promise";
 
   return (
-    <div className="grid grid-cols-12 gap-4 xl:gap-5">
-      <Card as="section" hero i={0} aria-labelledby="wi-head" className="col-span-12 grid grid-cols-1 items-end gap-x-10 gap-y-4 lg:grid-cols-[auto_1fr]">
-        <p className="glow-score tabular font-display text-[7rem] font-semibold leading-[0.85] tracking-tight" data-testid="whatif-score">
+    <div className="grid grid-cols-12 gap-[14px] xl:gap-5">
+      <section aria-labelledby="wi-head" className="col-span-12 grid grid-cols-1 items-end gap-x-10 gap-y-4 pb-2 lg:grid-cols-[auto_1fr]">
+        <p className="num-hero tabular text-[96px]" data-testid="whatif-score">
           {pct(result ? result.after.score : o.score)}
         </p>
-        <div className="max-w-[46rem] pb-3">
-          <h1 id="wi-head" className="text-balance text-[2.5rem] font-semibold leading-[1.15] tracking-tight">
+        <div className="max-w-[48rem] pb-2">
+          <h1 id="wi-head" className="headline-v3 text-balance text-[34px] leading-[1.08] xl:text-[38px]">
             {result
               ? changes.length === 1
                 ? `If ${inSentence(changes[0])}, ${monthName(o.month)} would be at ${pct(result.after.score)}.`
                 : `With these ${changes.length} changes, ${monthName(o.month)} would be at ${pct(result.after.score)}.`
               : `What if something changes? ${monthName(o.month)} is at ${pct(o.score)} today.`}
           </h1>
-          <p className="mt-3 text-xl text-muted-foreground">
+          <p className="mt-3 text-[17px] leading-normal text-muted-foreground">
             {result
               ? `Today it is ${pct(result.before.score)}: about ${units(result.before.expectedUnits)} of ${units(o.plannedUnits)} units on time.`
               : `Pick a change below: a part arriving, a promise moving, an approval. The score is worked out again with only that changed.`}
           </p>
         </div>
-      </Card>
+      </section>
 
       <Card as="section" i={1} aria-labelledby="changes" className="col-span-12 xl:col-span-5">
-        <h2 id="changes" className="text-xl font-semibold tracking-tight">
+        <h2 id="changes" className="text-[17px] font-bold">
           The change
         </h2>
-        <div className="mt-4 space-y-4 rounded-xl border border-border bg-raised/60 p-5">
-          <label className="flex flex-col gap-1.5 text-base">
-            <span className="text-muted-foreground">What happens</span>
+        <div className="mt-4 space-y-4">
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="mono-label-sm text-faint">What happens</span>
             <select
               ref={kindRef}
               value={kind}
@@ -249,7 +249,7 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
                 setTarget("");
                 setOrder("");
               }}
-              className="rounded-[6px] border border-input bg-background px-3 py-2 text-base text-foreground"
+              className="h-10 rounded-[8px] border border-input bg-raised px-3 text-sm text-foreground"
             >
               {KINDS.map((k) => (
                 <option key={k.id} value={k.id}>
@@ -258,9 +258,9 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-base">
-            <span className="text-muted-foreground">{kind === "arrives" ? "Which part" : kind === "design" ? "Which product" : kind === "qc" ? "Which delivery" : "Which PO"}</span>
-            <select value={target} onChange={(e) => setTarget(e.target.value)} className="rounded-[6px] border border-input bg-background px-3 py-2 text-base text-foreground" data-testid="whatif-target">
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="mono-label-sm text-faint">{kind === "arrives" ? "Which part" : kind === "design" ? "Which product" : kind === "qc" ? "Which delivery" : "Which PO"}</span>
+            <select value={target} onChange={(e) => setTarget(e.target.value)} className="h-10 rounded-[8px] border border-input bg-raised px-3 text-sm text-foreground" data-testid="whatif-target">
               <option value="">Choose…</option>
               {targets.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -271,9 +271,9 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
             {targets.length === 0 && <span className="text-sm text-muted-foreground">Nothing of this kind is open on this date.</span>}
           </label>
           {kind === "arrives" && partOrders.length > 0 && (
-            <label className="flex flex-col gap-1.5 text-base">
-              <span className="text-muted-foreground">For which order</span>
-              <select value={order} onChange={(e) => setOrder(e.target.value)} className="rounded-[6px] border border-input bg-background px-3 py-2 text-base text-foreground">
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="mono-label-sm text-faint">For which order</span>
+              <select value={order} onChange={(e) => setOrder(e.target.value)} className="h-10 rounded-[8px] border border-input bg-raised px-3 text-sm text-foreground">
                 <option value="">Every order that needs it</option>
                 {partOrders.map((so) => (
                   <option key={so} value={so}>
@@ -284,38 +284,38 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
             </label>
           )}
           {needsDate && (
-            <label className="flex flex-col gap-1.5 text-base">
-              <span className="text-muted-foreground">{kind === "arrives" ? "Arrives on" : "New promised date"}</span>
-              <input type="date" value={date} min={o.asOf} onChange={(e) => setDate(e.target.value)} className="tabular w-56 rounded-[6px] border border-input bg-background px-3 py-1.5 text-base" />
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="mono-label-sm text-faint">{kind === "arrives" ? "Arrives on" : "New promised date"}</span>
+              <input type="date" value={date} min={o.asOf} onChange={(e) => setDate(e.target.value)} className="tabular h-10 w-56 rounded-[8px] border border-input bg-raised px-3 text-sm" />
             </label>
           )}
-          <Button variant="outline" onClick={add} disabled={!target || (needsDate && !date)} className="h-10 text-base">
+          <Button variant="outline" onClick={add} disabled={!target || (needsDate && !date)} className="h-10 text-sm">
             <Plus aria-hidden className="size-4" />
             Add this change
           </Button>
         </div>
 
-        <h3 className="mt-8 text-lg font-semibold">Changes to try together</h3>
+        <h3 className="mt-6 border-t border-border pt-4 text-base font-bold">Changes to try together</h3>
         {changes.length === 0 ? (
-          <p className="mt-2 text-base text-muted-foreground">None yet. Add one above, or open a part or PO from the overview and use its What-if.</p>
+          <p className="mt-1 text-sm text-muted-foreground">None yet. Add one above, or open a part or PO from the overview and use its What-if.</p>
         ) : (
-          <ul ref={listRef} className="mt-3 space-y-2" data-testid="whatif-changes">
+          <ul ref={listRef} className="mt-2" data-testid="whatif-changes">
             {changes.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-[8px] border border-border bg-raised px-4 py-2.5 text-base">
+              <li key={c.id} className="flex items-center justify-between gap-3 border-t border-border py-2.5 text-sm first:border-t-0">
                 {c.text}
-                <button type="button" onClick={() => remove(c.id)} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Remove: ${c.text}`}>
-                  <X aria-hidden className="size-5" />
+                <button type="button" onClick={() => remove(c.id)} className="rounded-[8px] p-1.5 text-muted-foreground hover:bg-nav-active hover:text-foreground" aria-label={`Remove: ${c.text}`}>
+                  <X aria-hidden className="size-4" />
                 </button>
               </li>
             ))}
           </ul>
         )}
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button ref={runRef} onClick={run} disabled={!changes.length} aria-disabled={state.status === "loading" || undefined} className="h-11 px-5 text-base">
+          <Button ref={runRef} onClick={run} disabled={!changes.length} aria-disabled={state.status === "loading" || undefined} className="h-10 px-4 text-sm">
             {state.status === "loading" && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
             Work out the new score
           </Button>
-          <Button variant="ghost" onClick={reset} disabled={!changes.length && state.status === "idle"} className="h-11 text-base">
+          <Button variant="ghost" onClick={reset} disabled={!changes.length && state.status === "idle"} className="h-10 text-sm">
             <RotateCcw aria-hidden className="size-4" />
             Reset
           </Button>
@@ -323,18 +323,18 @@ export function WhatIfScreen({ options: o }: { options: WhatIfOptions }) {
       </Card>
 
       <Card as="section" i={2} aria-labelledby="result" className="col-span-12 xl:col-span-7">
-        <h2 id="result" className="text-xl font-semibold tracking-tight">
+        <h2 id="result" className="text-[17px] font-bold">
           The result
         </h2>
         <p className="sr-only" aria-live="polite">
           {state.status === "loading" ? "Working out the new score." : result ? announceWhatIf(result) : state.status === "error" ? state.message : ""}
         </p>
         <div className="mt-4">
-          {state.status === "loading" && <p className="text-lg text-muted-foreground">Working out the new score (a second or two)…</p>}
+          {state.status === "loading" && <p className="text-base text-muted-foreground">Working out the new score (a second or two)…</p>}
           {state.status === "error" && <ErrorState title="The new score could not be worked out" message={state.message} />}
           {result && <WhatIfResultView r={result} month={o.month} orderLabel={orderLabel} />}
-          {stale && <p className="text-lg text-muted-foreground">The changes are different now. Work out the new score again.</p>}
-          {state.status === "idle" && <p className="text-lg text-muted-foreground">The old score, the new score and the orders that gain will show here.</p>}
+          {stale && <p className="text-base text-muted-foreground">The changes are different now. Work out the new score again.</p>}
+          {state.status === "idle" && <p className="text-base text-muted-foreground">The old score, the new score and the orders that gain will show here.</p>}
         </div>
       </Card>
     </div>

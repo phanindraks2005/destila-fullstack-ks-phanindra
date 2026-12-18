@@ -222,8 +222,8 @@ async function WhatHappened({ view }: { view: View }) {
   if (!c) return null;
   const r = c.result;
   return (
-    <p className="flex items-start gap-2.5 rounded-[12px] border border-border px-4 py-3 text-base">
-      <History aria-hidden className="mt-0.5 size-5 shrink-0 text-faint" />
+    <p className="flex items-start gap-2.5 text-base">
+      <History aria-hidden className="mt-1 size-4 shrink-0 text-faint" />
       <span>
         What really happened: <span className="font-semibold">{pct(r.actual / r.planned)}</span> was built on time
         {r.linesBefore ? ` (days before ${day(r.linesBefore)}, the last day with results)` : ""}. Predicted on {day(r.asOf)}: {pct(r.predicted / r.planned)}.{" "}

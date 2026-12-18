@@ -4,8 +4,8 @@ import { VIEW } from "./helpers";
 // Screenshots at 1440x900, reduced motion so numbers are final.
 //  - docs/screenshots/v3/<theme>/01-09: every screen in UI v3's frame, dark and light ("presentation").
 //    The Overview is also taken at 1280x800 (01-overview-1280.png), to compare with docs/design-v3.
-//  - The README's seven (docs/screenshots/01-07) and the v2 set (docs/screenshots/v2/) are a record
-//    of earlier builds and are no longer rewritten (UI v3 part 1 changes only the frame and the Overview).
+//  - The README's set (docs/screenshots/01-09) is the dark theme's copy of the same shots (UI v3 part 2).
+//    The v2 set (docs/screenshots/v2/) is a record of the earlier build and is no longer rewritten.
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 
 // After the network is quiet, give hydration a moment to put the plan bar and charts in their final state.
@@ -43,6 +43,20 @@ const SCREENS: { v2: string; readme?: string; path: string; ready: (page: Page) 
   { v2: "07-data-quality", path: `/data-quality?${VIEW}`, ready: (p) => expect(p.getByTestId("issue-groups")).toBeVisible() },
   { v2: "08-inbox", readme: "06-inbox-overview", path: `/inbox?${VIEW}`, ready: (p) => expect(p.getByTestId("bars-stage")).toBeVisible() },
   { v2: "09-inbox-my-work", readme: "07-inbox-my-work", path: `/inbox?${VIEW}&mode=work&owner=Rohan+Mehta`, ready: (p) => expect(p.getByTestId("call-first")).toBeVisible() },
+  { v2: "10-suppliers", readme: "08-suppliers", path: `/suppliers?${VIEW}`, ready: (p) => expect(p.getByTestId("supplier-table")).toBeVisible() },
+  {
+    v2: "11-search",
+    readme: "09-search",
+    path: `/?${VIEW}`,
+    ready: async (p) => {
+      await expect(p.getByTestId("trend")).toBeVisible();
+      await p.waitForLoadState("networkidle");
+      await p.keyboard.press("Control+k");
+      await p.getByTestId("search-input").fill("sunrise");
+      await expect(p.getByRole("option", { name: /PO-4827/ })).toBeVisible();
+      await p.keyboard.press("ArrowDown");
+    },
+  },
 ];
 
 for (const theme of ["dark", "presentation"] as const) {
@@ -61,6 +75,7 @@ for (const theme of ["dark", "presentation"] as const) {
         await settle(page);
         if (s.v2 === "01-overview") await expect(page.getByTestId("trend")).toBeVisible();
         await page.screenshot({ path: `docs/screenshots/v3/${theme}/${s.v2}.png` });
+        if (theme === "dark" && s.readme) await page.screenshot({ path: `docs/screenshots/${s.readme}.png` });
         if (s.v2 === "01-overview") {
           await page.setViewportSize({ width: 1280, height: 800 });
           await settle(page);

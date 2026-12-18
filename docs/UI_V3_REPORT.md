@@ -1,4 +1,8 @@
-# UI v3, part 1: design system, shell, Overview
+# UI v3
+
+Part 1 (design system, shell, Overview) is first; part 2 (search, suppliers, inbox, every other screen, release v1.2) follows it.
+
+# Part 1: design system, shell, Overview
 
 Branch `ui-v3`, cut from `ui-v2`, not merged. Built on the approved design in `docs/design-v3/` (the README and the four `.dc.html` mocks; the tokens are written down in `docs/design-v3/DESIGN.md`). Presentation only: no engine, parameter or API number changed.
 
@@ -104,3 +108,95 @@ Every number the mocks show is the same on the built screen except those listed 
 ## Not in part 1
 
 Search (Ctrl K), the Suppliers screen and the inbox redesign (`Search.dc.html`, `Suppliers.dc.html`, `InboxBuyer.dc.html`, `InboxCEO.dc.html`) are part 2.
+
+
+# Part 2: search, suppliers, inbox, every screen in v3 (v1.2)
+
+Merged into `master` and tagged **v1.2**. Engine, parameters and back-test unchanged: `npm run backtest -- --source csv` prints 66 table rows and every one is in `docs/03_BACKTEST.md` as it is.
+
+## 0. Fixes from the part 1 review
+
+- **a) Trend band:** the band's fill is the design's expected colour (#7cb8d6) at **11%** in the dark theme, 16% in the light theme, through one token `--band-opacity` (D-071). I measured the part 1 band: it already used the design's 16% and the same geometry, so it was not drawn heavier than the file. It still read heavier, because 16% over the near-black page is a 1.35 : 1 step against 1.2 : 1 in the light theme. 11% gives the dark band the light theme's weight. If you want the file's 16% in dark as well, it is one token.
+- **b) "Why it's low"** now matches Do first: one hairline panel, title and one-line summary; rows split by 1 px hairlines; mono rank 01-03; title 16 px semibold; units right-aligned in tabular figures with "units" in text-3; a 4 px solid bar, radius 2, hairline track, lost colour for days already gone and at-risk colour for parts, width relative to the biggest cause; description in text-2 14 px; "Across 4 orders" as an 11 px mono label. The best action is one line (lime arrow, "Best action · step 8:", the action, owner, "+52 units" in mono lime) and a small "See step 8" link. No action: a quiet text-3 line with a slash-circle icon and the exact sentence asked for.
+- **c) Sweep:** everything replaced is listed in the next section.
+
+### What the sweep changed (0c)
+
+| Where | v1/v2 element | Now (v3) |
+|---|---|---|
+| `app/globals.css` | `.hatch-risk`, `.hatch-lost` (repeating-linear-gradient), `--hatch-mix`, `.float` shadow, `.glow-score`, `--shadow-float`, `--glow-*` | removed; `--band-opacity` added |
+| `components/app/plan-bar.tsx` (drill-down day and order) | 28 px bar, hatched at risk and lost, % labels in little boxes | 8-12 px solid bar, 3 px gaps, legend with words and units |
+| `components/drill/po-timeline.tsx` | hatched overdue stretch, glowing lime "today" pill, tinted card | solid lost-colour stretch, 2 px lime rule with a mono "Today" label, hairline panel, mono 01-04 milestones |
+| `components/drill/supplier-chart.tsx` | faded bars mixed with `--hatch-mix`, outlined | solid at-risk bars, the usual bucket full strength and the rest at 35%; mono ticks |
+| `components/whatif/result.tsx` | hatched "fewer" bar, v2 dials, "→" glyph | solid lost-colour bar, two small rings (D-076), lucide arrow |
+| `components/drill/drill-panel.tsx` | pill breadcrumbs, boxed red callouts with 24 px icons, tinted part tiles with a ring, red-tinted holding row, float shadow | underlined text breadcrumbs, one-line notes (D-077), tiles on the tile surface with an urgent hairline for the holding part, nav-active holding row, no shadow |
+| `components/overview/why-low.tsx` | icon tiles, hatched bars, boxed answer callouts | as in 0b |
+| `components/app/states.tsx` | boxed error (red tint, 24 px icon), dashed empty box | one line with a 16 px icon |
+| `components/app/card.tsx` | 12-16 px radius, 24-32 px padding, 20 px titles | 14 px radius, 16 × 22 px padding, 17 px titles |
+| How it works | hero card with glowing 112 px number; numbered circles in boxed steps with floating arrows; filled formula chip | hero on the page; five columns split by hairlines with mono 01-05; outlined formula terms |
+| Data quality | hero card with glow; three severity cards | hero on the page; three stats in a row; mono table heads |
+| What-if | hero card with glow; boxed form; boxed change rows | hero on the page; plain form with mono labels; hairline rows |
+| Overview, below the fold | "What really happened" in a bordered box; January "Start now" rows with initials and pill badges | one-line note; rows like Do first (mono number, owner · urgency, gain in mono) |
+| `components/app/status.tsx` | pill badges with tinted fill | icon + word in the status text colour (D-075) |
+| Action plan | `Card`, pill urgency badges, gradient staircase | panels, Do first rows, flat staircase (part 2, step 4) |
+| Inbox | v2 bars, pipeline and owner tiles (`components/inbox/bars.tsx`, deleted) | the v3 overview (section 3) |
+| `components/ui/dialog.tsx`, `sheet.tsx` | `backdrop-blur-xs`, black/10 overlay | theme scrim, no blur |
+| Deleted as unused | `score-gauge.tsx`, `big-pct.tsx`, `inbox/bars.tsx`, `FirstActions`, `UrgencyBadge` | none |
+
+## 1-4. What was built
+
+- **Ctrl K search** (`Search.dc.html`, D-073): opens from the top-bar box or Ctrl K / Cmd K, Esc closes and gives focus back. It searches suppliers, POs, orders, parts and customers. A query naming one supplier shows Supplier, Purchase orders and "Orders waiting on Sunrise", one fact each (+682 if shipped, 69 days overdue, approve, 2,081 units at risk). Arrow keys wrap, Enter opens the PO's drill-down, the order, the part on its line, the supplier's row or the customer's problems. It is a combobox (`aria-activedescendant`) inside a focus-trapped dialog, with a live result count.
+- **Suppliers** (`Suppliers.dc.html`, D-072): the headline; 16% of 2,120 PO lines arrived by the promise; typical delay 8 days domestic and 15 import. The table is worst first (most overdue lines), with supplier, lane, deliveries, typical delay (bar and days), on promise, open lines, overdue, oldest overdue and **Score expects** (the engine's own delay for that supplier, which was cheap: it is already computed). A row opens its open POs, each linking to the drill-down. The note says delivered-only history flatters slow suppliers and links to How it works. Everything is computed from data before the as-of date, and the date picker works.
+- **Problems inbox** (`InboxCEO.dc.html`, `InboxBuyer.dc.html`, D-074): see D-074. All filters, search, URL state and the count-once totals work as before, and their tests pass.
+- **Restyled:** action plan, drill-down (PO timeline kept), What-if (rings), How it works, Data quality, both themes.
+
+## Skills used, and what each did
+
+| Skill | What it did here |
+|---|---|
+| impeccable | Loaded at the end of the work (`context`, then its detector over every changed component, page and `globals.css`: **0 findings**), and its critique and polish rules for the in-thread review below. The detector was not run while the screens were being built. |
+| (no skill) accessibility review | axe-core in Playwright on **24 views** (12 per theme, including search with results open and a supplier opened): 0 violations after fixes; keyboard paths covered by e2e. The `design:accessibility-review` skill was not loaded. |
+| (no skill) UX copy | Every new label was checked against the plain-words glossary and the smoke test's banned words. The `design:ux-copy` skill was not loaded. |
+| webapp-testing practice | The Playwright specs below. |
+
+### Critique and polish (1280, 1440, 1920 px, both themes)
+
+| Found | Fixed |
+|---|---|
+| 1280: My work's urgent list was cut off at the right (two columns too narrow for its 640 px minimum) | Columns side by side from 1400 px; below that Call first sits on top in two columns |
+| 1280: the Suppliers headline wrapped to four lines beside three stats | Below 1400 px the headline takes its own row, with the stats under it |
+| Action plan: score labels after step 5 sat on top of each other and on "After 5" | Labels up to the highlighted step and the last one only; the tooltip and the step list give the rest |
+| Drill-down: 12 lime "In stock" tiles hid the one late part | In stock is drawn in the secondary text colour (D-075) |
+| 1920: the suppliers' delay bars stretched to 560 px | Bar capped at 240 px |
+| Inbox stage tiles and owner cards used 12-13 px text for values | 14 px values, 13 px captions |
+| axe: label-in-name mismatch on the inbox's severity, stage, customer, owner and Call first buttons (their `aria-label` reworded the visible text) | Named from their content, with screen-reader-only words in place |
+| axe: the owner counts on the action plan's filter chips were at 70% opacity (contrast) | Full colour |
+| What-if: "179 → 181" used a text arrow | lucide arrow, read as "to" |
+
+## Tests and checks
+
+| Check | Result |
+|---|---|
+| `npm test` | **135 passed** (17 files). New: `tests/engine/scorecard.test.ts` (rounding, delays, on-promise, overdue, nothing read on or after the date), `tests/ui/search.test.ts` (ranking, the one-supplier layout, links), `tests/inbox/summary.test.ts` (phases cover the seven stages, values once, lead sentence, owners) |
+| `npm run e2e` (Chrome, against the dev server, then against Docker) | **90 passed**. New: `e2e/v3-part2.spec.ts` (search by keyboard only: Ctrl K, typing, arrows with wrap, `aria-activedescendant`, focus trap, Enter opens the PO; search to a supplier's row; suppliers stats, worst-first order, open/close with Back, PO link; "Why it's low" rows, bar sizes and colours, no box; no gradient or SVG pattern on six screens), inbox (answer-first sentence, three phases with one biggest stage, owner card to My work, ten urgent rows, Call first filter), axe on 24 views, smoke for every screen |
+| `npm run backtest -- --source csv` | 66 of 66 table rows identical to `docs/03_BACKTEST.md` |
+| `npm run typecheck`, `npm run lint` | Pass |
+| `next build` with no database | Pass (`DATABASE_URL` pointing at a closed port; 18 pages, `/api/search` dynamic, `/suppliers` partly prerendered) |
+
+## Screenshots
+
+Every screen in both themes at 1440 × 900 in `docs/screenshots/v3/{dark,presentation}/` (01-11, now with `10-suppliers` and `11-search`), the Overview also at 1280 × 800. The README's set `docs/screenshots/01-09` is the dark copy. All were taken from the production build in Docker, which has no dev overlay.
+
+## Open differences from the design
+
+1. **Suppliers' on-promise share:** Eastline 10% (mock 9%) and Kiran 18% (mock 17%). Lines not yet due and not delivered cannot be judged, so they are left out (D-072). Riddhi Siddhi and Shakti tie on overdue lines and are ordered by open lines, so their order is the reverse of the mock's.
+2. **Column names:** the mock's "Open POs" and "Overdue" count PO lines, so the build says "Open lines". "Score expects" is an extra column.
+3. **Typical delay rounding:** halves go to the even day (Patel 8.5 → 8, Sunrise 11.5 → 12); the mock rounds every half up.
+4. **Search:** PO-4832 shows +66 if shipped (the action plan's own single gain on 15 Dec; the mock +74), and the second order waiting on Sunrise is SO-170 (the mock's SO-169 has no Sunrise line at risk).
+5. **Inbox lead:** 194 of 518 problems are after the supplier (37%), so the sentence says "The biggest share is stuck after the supplier", not "Most". The mock's wording comes back on its own whenever a phase holds over half.
+6. **My work:** the urgent list shows ten rows and "Show all 137 problems"; the mock shows a fixed slice.
+7. **Dev-only console warning:** opening a page whose URL already has the drill-down open (`?po=…`) logs a hydration attribute warning in `next dev`. The dialog marks the page behind it `aria-hidden` before a streamed section hydrates. It is harmless and absent from the production build; no test reads console warnings.
+
+## Release (v1.2)
+
+The steps run, their results, and the commands are listed in the final report of this session. `v1.0` was not moved, and no `v1.1` tag exists locally or on GitHub, so none was touched.

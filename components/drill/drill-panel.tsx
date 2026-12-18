@@ -80,7 +80,7 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
       <SheetPrimitive.Portal>
         <SheetPrimitive.Backdrop className="fixed inset-0 z-40 bg-[var(--scrim)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <SheetPrimitive.Popup
-          className="float fixed inset-y-0 right-0 z-50 flex w-[min(900px,94vw)] flex-col border-l border-hairline-strong bg-card transition-transform duration-300 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full"
+          className="fixed inset-y-0 right-0 z-50 flex w-[min(900px,94vw)] flex-col border-l border-input bg-strip transition-transform duration-300 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full"
           data-testid="drill-panel"
           initialFocus={titleRef}
           onKeyDown={wrapTab}
@@ -88,20 +88,20 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
           <div className="flex items-start gap-4 border-b border-border px-8 pb-5 pt-6">
             <div className="min-w-0 flex-1">
               <nav aria-label="Where you are">
-                <ol className="flex flex-wrap items-center gap-1.5 text-base text-muted-foreground">
+                <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
                   {crumbs.map((c, i) => (
-                    <li key={i} className="flex items-center gap-1.5">
-                      {i > 0 && <ChevronRight aria-hidden className="size-4 text-hairline-strong" />}
+                    <li key={i} className="flex items-center gap-1">
+                      {i > 0 && <ChevronRight aria-hidden className="size-3.5 text-faint" />}
                       {i === crumbs.length - 1 ? (
-                        <span aria-current="location" className="rounded-full border border-now/60 bg-now-soft px-3 py-1 font-semibold text-foreground presentation:border-now">
+                        <span aria-current="location" className="px-1 py-0.5 font-semibold text-foreground">
                           {c.label}
                         </span>
                       ) : c.to === null ? (
-                        <button type="button" onClick={() => open({})} className="rounded-full border border-border bg-raised px-3 py-1 transition-colors hover:border-hairline-strong hover:text-foreground">
+                        <button type="button" onClick={() => open({})} className="rounded-[6px] px-1 py-0.5 underline decoration-input underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
                           {c.label}
                         </button>
                       ) : (
-                        <DrillLink to={c.to} className="rounded-full border border-border bg-raised px-3 py-1 transition-colors hover:border-hairline-strong hover:text-foreground">
+                        <DrillLink to={c.to} className="rounded-[6px] px-1 py-0.5 underline decoration-input underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
                           {c.label}
                         </DrillLink>
                       )}
@@ -109,10 +109,10 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
                   ))}
                 </ol>
               </nav>
-              <SheetPrimitive.Title ref={titleRef} tabIndex={-1} className="mt-3 text-2xl font-semibold tracking-tight outline-none">{title}</SheetPrimitive.Title>
+              <SheetPrimitive.Title ref={titleRef} tabIndex={-1} className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight outline-none [font-stretch:88%]">{title}</SheetPrimitive.Title>
             </div>
-            <SheetPrimitive.Close className="rounded-[8px] border border-border p-2 text-muted-foreground hover:bg-raised hover:text-foreground" aria-label="Close details">
-              <X aria-hidden className="size-6" />
+            <SheetPrimitive.Close className="rounded-[8px] border border-input p-2 text-muted-foreground hover:bg-nav-active hover:text-foreground" aria-label="Close details">
+              <X aria-hidden className="size-5" />
             </SheetPrimitive.Close>
           </div>
           <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-8 py-6">
@@ -159,7 +159,7 @@ function DayLevel({ dayId, days, lines }: { dayId: string; days: DayRow[]; lines
   );
   return (
     <div className="space-y-6">
-      <p className="text-[1.75rem] leading-snug">
+      <p className="text-[22px] leading-snug">
         <span className="tabular font-semibold">{units(d.planned)}</span> units planned on {plural(d.orders, "order")}.{" "}
         {d.past ? (
           <>
@@ -210,7 +210,7 @@ function OrderLevel({ orderId, dayId, lines }: { orderId: string; dayId?: string
   const shown = apportion(ls.map((l) => l.onTime), totalOnTime);
   return (
     <div className="space-y-6">
-      <p className="text-[1.75rem] leading-snug">
+      <p className="text-[22px] leading-snug">
         {dayId ? `On ${dayWithWeekday(dayId)}: ` : "This month: "}
         <span className="tabular font-semibold">{units(split.planned)}</span> units of {plural(ls.length, "product line")}; about{" "}
         <span className="tabular font-semibold">{units(totalOnTime)}</span> expected on time.
@@ -269,10 +269,10 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel, pointAt }: { l
   return (
     <div className="space-y-7">
       <div>
-        <p className="text-base text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {orderLabel(line.soId)}. Planned for {dayWithWeekday(line.buildDate)}.
         </p>
-        <p className="mt-2 text-[1.75rem] leading-snug">
+        <p className="mt-2 text-[22px] leading-snug">
           {past ? (
             <>
               <span className="font-semibold">{units(line.builtOnTime)}</span> of {units(line.plannedQty)} were built on time.
@@ -293,34 +293,34 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel, pointAt }: { l
       </div>
 
       {blocked && (
-        <Callout title="Design not approved" icon={ICONS.design}>
+        <Note title="Design not approved" icon={ICONS.design} testId="line-note">
           {line.reasons[0]?.text ?? "The parts list for this product is still waiting for approval by product development."}
-        </Callout>
+        </Note>
       )}
       {past && !blocked && line.builtOnTime < line.plannedQty && (
-        <Callout title="Its day has passed" icon={ICONS.lost}>
+        <Note title="Its day has passed" icon={ICONS.lost} testId="line-note">
           {line.reasons[0]?.text}
-        </Callout>
+        </Note>
       )}
       {holdingRow && !past && (
-        <Callout title={`The part holding it back: ${holdingRow.name}`} icon={ICONS.late}>
+        <Note title={`The part holding it back: ${holdingRow.name}`} icon={ICONS.late} testId="line-note">
           {holdingRow.explanation.replace(/^[^:]+:\s*/, "")}{" "}
-          <span className="text-muted-foreground">It was the part that stopped this line in {Math.round(holdingRow.limitingShare * 100)}% of the possible futures.</span>
-        </Callout>
+          <span>It was the part that stopped this line in {Math.round(holdingRow.limitingShare * 100)}% of the possible futures.</span>
+        </Note>
       )}
 
       <PartsStrip parts={parts} blocked={blocked} holding={holding} />
 
-      <div className="overflow-x-auto rounded-[8px] border border-border">
-        <table className="w-full text-base">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
           <caption className="sr-only">Parts for this product line</caption>
-          <thead className="border-b border-border bg-raised text-left text-sm text-muted-foreground">
+          <thead className="mono-label-sm border-b border-border text-left text-faint">
             <tr>
-              <th className="px-3 py-2 font-medium">Part</th>
+              <th className="px-3 py-2 pl-0 font-medium">Part</th>
               <th className="px-3 py-2 text-right font-medium">Needed</th>
               <th className="px-3 py-2 text-right font-medium">In stock</th>
               <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Purchase orders</th>
+              <th className="px-3 py-2 pr-0 font-medium">Purchase orders</th>
             </tr>
           </thead>
           <tbody className="tabular">
@@ -335,28 +335,28 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel, pointAt }: { l
                   <tr
                     key={p.rmCode}
                     ref={pointed ? pointRef : undefined}
-                    className={cn("border-b border-border/60 align-top last:border-0", isHolding && "bg-bad-soft/60", pointed && "outline-3 -outline-offset-3 outline-now")}
+                    className={cn("border-b border-border align-top last:border-0", isHolding && "bg-nav-active", pointed && "outline-2 -outline-offset-2 outline-foreground")}
                     data-holding={isHolding || undefined}
                     data-pointed={pointed || undefined}
                   >
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5 pl-2">
                       <span className={cn(isHolding && "font-semibold")}>{p.name}</span>
-                      {isHolding && <span className="block text-sm font-semibold text-bad">Holding it back</span>}
+                      {isHolding && <span className="block text-sm font-semibold text-urgent">Holding it back</span>}
                       {pointed && <span className="block text-sm font-semibold">The part from the problems inbox</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right">{units(p.neededQty)}</td>
                     <td className="px-3 py-2.5 text-right">{units(p.reservedStock + Math.min(p.freeStock, 1e9))}</td>
                     <td className="px-3 py-2.5">
-                      <StatusBadge tone={meta.tone} icon={STATUS_ICON[s]}>
+                      <StatusBadge tone={s === "in_stock" ? "neutral" : meta.tone} icon={STATUS_ICON[s]}>
                         {meta.label}
                       </StatusBadge>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5 pr-0">
                       {p.purchaseOrders.length > 0 && (
                         <ul className="space-y-1">
                           {p.purchaseOrders.map((o) => (
                             <li key={o.poLineId}>
-                              <DrillLink to={{ ...crumb, line: lineId, po: o.poId }} className="font-semibold text-info underline-offset-4 hover:underline">
+                              <DrillLink to={{ ...crumb, line: lineId, po: o.poId }} className="font-semibold underline decoration-input underline-offset-4 hover:decoration-foreground">
                                 {o.poId}
                               </DrillLink>{" "}
                               <span className="text-sm text-muted-foreground">
@@ -443,23 +443,18 @@ const STATUS_ICON = {
 } as const;
 
 /**
- * The parts at a glance (UI v2): one tile per part in its status colour, icon and word; the
- * part holding the line back first, wider and ringed. The table under it has every number.
+ * The parts at a glance (UI v2): one tile per part with its status icon and word in the
+ * status colour (in stock is quiet: nothing to do, so no lime); the part holding the line back
+ * first, wider, with an urgent hairline. The table under it has every number.
  */
 function PartsStrip({ parts, blocked, holding }: { parts: PlanLineDetail["parts"]; blocked: boolean; holding: string | null }) {
-  const TILE = {
-    good: "border-good/40 bg-good-soft text-good",
-    info: "border-info/40 bg-info-soft text-info",
-    warn: "border-warn/40 bg-warn-soft text-warn",
-    bad: "border-bad/40 bg-bad-soft text-bad",
-    neutral: "border-border bg-raised text-muted-foreground",
-  } as const;
+  const TONE = { good: "text-good", info: "text-info", warn: "text-warn", bad: "text-urgent", neutral: "text-muted-foreground" } as const;
   const sorted = [...parts].sort((a, b) => Number(b.rmCode === holding) - Number(a.rmCode === holding) || b.limitingShare - a.limitingShare);
   const counts = new Map<string, number>();
   for (const p of parts) counts.set(PART_STATUS[partStatus(p, blocked)].label, (counts.get(PART_STATUS[partStatus(p, blocked)].label) ?? 0) + 1);
   return (
     <section aria-label="Parts at a glance">
-      <p className="text-sm text-muted-foreground">
+      <p className="mono-label-sm text-faint">
         {plural(parts.length, "part")}: {[...counts].map(([l, n]) => `${n} ${l.charAt(0).toLowerCase()}${l.slice(1)}`).join(", ")}.
       </p>
       <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="parts-strip">
@@ -471,14 +466,14 @@ function PartsStrip({ parts, blocked, holding }: { parts: PlanLineDetail["parts"
           return (
             <li
               key={p.rmCode}
-              className={cn("flex min-w-0 flex-col gap-1 rounded-[8px] border px-3 py-2", TILE[meta.tone], isHolding && "col-span-2 border-2 border-bad ring-2 ring-bad/30 ring-offset-2 ring-offset-card")}
+              className={cn("flex min-w-0 flex-col gap-1 rounded-[8px] border bg-raised px-3 py-2", isHolding ? "col-span-2 border-urgent" : "border-border")}
               data-holding={isHolding || undefined}
             >
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <span className={cn("flex items-center gap-1.5 text-sm font-semibold", TONE[st === "in_stock" ? "neutral" : meta.tone])}>
                 <Icon aria-hidden className="size-4 shrink-0" />
                 {isHolding ? `Holding it back: ${meta.label.charAt(0).toLowerCase()}${meta.label.slice(1)}` : meta.label}
               </span>
-              <span className={cn("break-words text-foreground", isHolding ? "text-lg font-semibold" : "text-sm")}>
+              <span className={cn("break-words text-foreground", isHolding ? "text-base font-semibold" : "text-sm")}>
                 {p.name}
               </span>
             </li>
@@ -491,15 +486,15 @@ function PartsStrip({ parts, blocked, holding }: { parts: PlanLineDetail["parts"
 
 // ---------------------------------------------------------------------------------
 
-function Callout({ title, icon: Icon, children }: { title: string; icon: typeof ICONS.late; children: React.ReactNode }) {
+/** A one-line note (v3): an icon and a bold lead-in in the urgent tone, then plain text. No box. */
+function Note({ title, icon: Icon, children, testId }: { title: string; icon: typeof ICONS.late; children: React.ReactNode; testId?: string }) {
   return (
-    <div className="flex gap-4 rounded-[10px] border border-bad/25 bg-bad-soft px-5 py-4">
-      <Icon aria-hidden className="mt-0.5 size-6 shrink-0 text-bad" />
-      <div>
-        <p className="text-lg font-semibold">{title}</p>
-        <p className="mt-1 text-base">{children}</p>
-      </div>
-    </div>
+    <p className="flex gap-2.5 text-base" data-testid={testId}>
+      <Icon aria-hidden className="mt-1 size-4 shrink-0 text-urgent" />
+      <span>
+        <span className="font-semibold">{title}.</span> <span className="text-muted-foreground">{children}</span>
+      </span>
+    </p>
   );
 }
 
@@ -507,9 +502,9 @@ function RowsTable({ head, rows, foot }: { head: string[]; rows: { key: string; 
   const { open } = useDrill();
   const numeric = (i: number) => i === 2 || i === 3;
   return (
-    <div className="overflow-x-auto rounded-[8px] border border-border">
-      <table className="w-full text-base">
-        <thead className="border-b border-border bg-raised text-left text-sm text-muted-foreground">
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="mono-label-sm border-b border-border text-left text-faint">
           <tr>
             {head.map((h, i) => (
               <th key={i} className={cn("px-3 py-2 font-medium", numeric(i) && "text-right")}>
@@ -526,7 +521,7 @@ function RowsTable({ head, rows, foot }: { head: string[]; rows: { key: string; 
             <tr
               key={r.key}
               onClick={() => open(r.to)}
-              className="cursor-pointer border-b border-border/60 align-top transition-colors last:border-0 hover:bg-raised focus-within:bg-raised"
+              className="cursor-pointer border-b border-border align-top transition-colors last:border-0 hover:bg-nav-active focus-within:bg-nav-active"
             >
               {r.cells.map((c, i) => (
                 <td key={i} className={cn("px-3 py-2.5", numeric(i) && "text-right")}>
@@ -539,13 +534,13 @@ function RowsTable({ head, rows, foot }: { head: string[]; rows: { key: string; 
                   )}
                 </td>
               ))}
-              <td className="px-2 py-3 text-muted-foreground">
+              <td className="px-2 py-3 text-faint">
                 <ChevronRight aria-hidden className="size-4" />
               </td>
             </tr>
           ))}
         </tbody>
-        <tfoot className="tabular border-t-2 border-border font-semibold">
+        <tfoot className="tabular border-t border-input font-semibold">
           <tr>
             {foot.map((c, i) => (
               <td key={i} className={cn("px-3 py-2", numeric(i) && "text-right")}>
