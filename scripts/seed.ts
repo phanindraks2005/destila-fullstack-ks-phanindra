@@ -83,6 +83,14 @@ function printSummary(
   tables: ReturnType<typeof cleanAll>["tables"],
   issues: ReturnType<typeof cleanAll>["issues"],
 ) {
+  // SEED_SUMMARY=short (the Docker start-up): two lines instead of two tables, so the log stays readable.
+  if (process.env.SEED_SUMMARY === "short") {
+    const rows = INSERT_ORDER.reduce((n, [name]) => n + tables[name].length, 0);
+    const excluded = INSERT_ORDER.reduce((n, [name]) => n + raw[name].length - tables[name].length, 0);
+    console.log(`Loaded ${rows.toLocaleString("en-IN")} rows into ${INSERT_ORDER.length} tables (${excluded} excluded, each logged).`);
+    console.log(`${issues.length} issues written to data_issues. Full detail: npm run db:check, or the Data quality screen.`);
+    return;
+  }
   console.log("\nRows per table (in file -> loaded):");
   console.table(
     INSERT_ORDER.map(([name]) => ({

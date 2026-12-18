@@ -4,11 +4,14 @@ FROM node:24-alpine
 
 WORKDIR /app
 
+ENV NEXT_TELEMETRY_DISABLED=1
+
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+# A Windows checkout may have turned the start-up script's line endings into CRLF; sh needs LF.
+RUN sed -i 's/\r$//' docker/entrypoint.sh && npm run build
 
 ENV NODE_ENV=production \
     PORT=3000 \

@@ -1,80 +1,166 @@
 # Destila · Plan Readiness Score
 
-How much of this month's production plan can really be built on time, and what to chase first to raise it.
+A kitchen-appliance factory plans what to build each day. This app answers two questions for the month's final plan: **how much of it will really be built on time**, and **what to chase first to raise that**. It reads the factory's orders, plan, purchase orders, receipts, quality checks and builds as they were known on a chosen date, works out every plan line's chance of being built on time from how each supplier really behaves, and turns that into one number, the reasons behind it, and a short, owned action plan. "Today" in the data is 15 December 2026.
 
-> Status: **Phase 3, back-test and calibration.** Data loader (Phase 1), score engine, action plan, what-if, API and CLI (Phase 2),
-> calibrated on October and tested on November and December (Phase 3). Screens come next.
-> See [docs/PHASE_3_REPORT.md](docs/PHASE_3_REPORT.md) and [docs/03_BACKTEST.md](docs/03_BACKTEST.md).
+**December, as of 15 Dec: about 25% of the plan will be built on time (24.6%, likely 23–27%).** That is about 6,150 of 24,950 planned units, and ₹17.1 crore of the plan's ₹22.8 crore is not expected on time. Five actions, starting with "Chase Sunrise Glass Works to ship PO-4827 now", take it to 30.9%.
+
+| Month overview | Problems inbox |
+|---|---|
+| ![Month overview: 24.6%, the plan bar, why it's low, what to do first](docs/screenshots/01-month-overview.png) | ![Problems inbox: ₹34.8 crore waiting on 518 part problems](docs/screenshots/06-inbox-overview.png) |
+
+---
 
 ## Run it
 
+You need the take-home `data/` folder (with `tables/` and `bonus/` inside). It is **not in git**, on purpose: the data must not be published. Put it in the project root, next to `docker-compose.yml`.
+
 ### With Docker (recommended)
 
-1. Put the take-home `data/` folder (with `tables/` and `bonus/`) in the project root. It is **not** in git.
-2. Start everything:
+```bash
+docker compose up --build
+```
 
-   ```bash
-   docker compose up --build
-   ```
+Docker Desktop (or another Docker engine) must be running. Wait for this line, about 3 minutes the first time (most of it is building the image) and under a minute after that:
 
-   This starts Postgres 16, applies migrations, loads and cleans the CSVs, and serves the app at http://localhost:3000.
-   If port 5432 or 3000 is taken, use `DB_PORT=5433 APP_PORT=3001 docker compose up`.
+```
+ Ready: open http://localhost:3000
+```
+
+It starts Postgres 16, applies the migrations, loads and cleans the CSVs (865 data problems found, each logged), works out December's score, then says Ready. Every start reloads the CSVs, so it is always safe to run again. To start from an empty database: `docker compose down -v`.
+
+- **Ports:** the app is on 3000, Postgres on 5432. If either is taken: `APP_PORT=3001 DB_PORT=5433 docker compose up --build` (PowerShell: `$env:APP_PORT=3001; $env:DB_PORT=5433; docker compose up --build`).
+- **No `data/` folder?** The app container stops at once and says how to fix it.
 
 ### Without Docker
 
-Needs Node 24+. Uses a local Postgres, or PGlite (Postgres compiled to WASM, installed by npm) if you have none.
+Needs **Node 24** or newer. No database server needed: PGlite (Postgres compiled to WebAssembly, installed by npm) keeps the database in a `.pglite/` folder.
 
 ```bash
 npm install
-cp .env.example .env        # then edit DATABASE_URL (postgres://... or pglite://./.pglite)
-npm run db:setup            # migrate + seed
-npm run dev                 # http://localhost:3000
 ```
 
-## Scripts
+npm may warn that it skipped an install script (`allow-scripts ... esbuild`). Nothing needs approving: the app and the scripts work without it.
 
-| Command | What it does |
-| --- | --- |
-| `npm run db:migrate` | Apply SQL migrations in `drizzle/` |
-| `npm run db:seed` | Read the CSVs, clean them, reload all tables and `data_issues` (idempotent) |
-| `npm run db:setup` | Both of the above |
-| `npm run db:check` | Print row counts, built qty per month, issues per table |
-| `npm run db:generate` | Generate a new migration after changing `lib/db/schema.ts` |
-| `npm run score -- --asOf 2026-12-15 --month 2026-12` | Print the score, its P10-P90 range and the 10-step action plan with the cumulative score (`--single` for single-action gains; `--source csv` to run straight from `data/` with no database). For a past month it also prints predicted vs actual. |
-| `npm run backtest` | Reproduce every table in [docs/03_BACKTEST.md](docs/03_BACKTEST.md) from scratch (fixed seed, ~16 s; `--source csv` works too) |
-| `npm test` | Vitest: cleaning rules and the score engine (the real-data test skips when `data/` is absent) |
-| `npm run typecheck` | TypeScript strict check |
-
-## Where things are
+Create a file named `.env` in the project root with these two lines:
 
 ```
-lib/db/schema.ts     Postgres schema (Drizzle), one table per CSV + data_issues + load_stats
-lib/db/client.ts     DB connection (node-postgres, or PGlite for pglite:// URLs)
-lib/db/engine-data.ts  DB rows -> engine input
-lib/data/            CSV -> clean rows + issues. Pure functions, no DB access
-  rules.ts           the rule book: every check, its severity and description
-  clean.ts           the pipeline: which rule runs on which table, and what it does
-lib/engine/          the score engine. Pure TypeScript, no DB, no Next.js
-lib/server/          server-only caching + API request helpers
-app/api/             score, plan-line, chase, what-if route handlers
-scripts/             migrate, seed, db-check, score (CLI), backtest
-tests/data/          Vitest tests for the cleaning rules
-tests/engine/        Vitest tests for the engine (fixtures + a golden real-data test)
-docs/                data notes and phase reports
+DATABASE_URL=pglite://./.pglite
+DATA_DIR=./data
 ```
 
-## API
+(Or copy `.env.example` to `.env`, which points at a local Postgres instead, e.g. `docker compose up db`.)
 
-All routes read the database at request time (never at build time) and cache results per as-of date and month.
+```bash
+npm run db:setup     # migrate, then load and clean the CSVs (about 20 s; ends with "865 issues written to data_issues.")
+npm run dev          # http://localhost:3000 (the first page takes about 30 s while December's score is worked out)
+```
 
-| Route | Returns |
-| --- | --- |
-| `GET /api/score?asOf=2026-12-15&month=2026-12` | Score tree month > day > order > product, views by order / product / customer, every plan line with reasons |
-| `GET /api/plan-line/PL-00700?asOf=2026-12-15` | One plan line: parts, POs, suppliers and why it is short |
-| `GET /api/chase?asOf=2026-12-15&month=2026-12&limit=10` | The action plan: each action's gain given the ones above it, and the score after doing 1..n (adds up exactly), with owner and deadline. `&mode=single` ranks each action on its own |
-| `POST /api/what-if` `{ "asOf", "month", "overrides": [...] }` | Score before / after the overrides, change per order |
+PGlite lets one process open the database at a time: stop `npm run dev` before `npm run db:setup`, `npm run score` or `npm run backtest`, or add `--source csv` to the last two to read `data/` directly.
 
-## Data handling
+---
 
-Every problem found in the CSVs is written to the `data_issues` table with the rule that found it, the row, and the action taken. Nothing is dropped or changed silently.
-See [docs/02_DATA_NOTES.md](docs/02_DATA_NOTES.md).
+## What the score means
+
+1. **One number per month:** the share of the month's final plan (in units) expected to be built on or before its planned day.
+2. **Per plan line,** a line is built on time only if every part it needs is in stock, received and passed quality check in time; the line is held back by its latest part.
+3. **"In time" is learned from history:** each supplier's real delays, approval waits, quality-check times, split deliveries and rejects, from data before the as-of date only.
+4. **It is a chance, not a yes or no:** 500 simulated months give the likely range (23–27% for December). Totals are always sums of the same runs, so every level adds up.
+5. **The action plan** picks, one at a time, the action that adds the most units on time given the steps above it, and names who does it and by when.
+
+## The screens
+
+| Screen | What it answers |
+|---|---|
+| **Overview** `/` | The month's score in one sentence, built / expected / at risk / lost, why it is low (each cause with its answer), and a chart per build day. Click anything to drill down: day → order → product → parts → PO → supplier. |
+| **Action plan** `/actions` | "Do these 5: December goes from 24.6% to 30.9%": a staircase, then each step with its owner, gain and act-by date. Filter by person. |
+| **What-if** `/what-if` | Change a part's arrival, a PO's approval or a quality check, and see the new score and the orders that gain. |
+| **Problems inbox** `/inbox` | The company's own export of 518 part problems: by customer, owner, stage and severity, a filterable list, and "My work" for a buyer with who to call first. Values counted once (adding rows would say ₹179.7 crore; it is ₹34.8 crore). |
+| **How the score works** `/how-it-works` | The method in plain words, the back-test and the reliability chart. |
+| **Data quality** `/data-quality` | 865 data problems found and handled, by type, with what was done about each. |
+
+Every view is a URL (month, as-of date, drill level, filters), so any screen can be shared.
+
+## Back-test
+
+Calibrated on October only, the score as of 1 November said **35.9%; 34.4% was built on time in November** (+1.4 points), and 25.7% vs 25.0% for 1–14 December. The real result fell inside the likely range every time. Details: [docs/03_BACKTEST.md](docs/03_BACKTEST.md).
+
+---
+
+## Architecture
+
+```
+data/*.csv ──► lib/data (clean, pure) ──► Postgres / PGlite (tables + data_issues)   npm run db:setup
+                                               │
+                                     lib/db/engine-data.ts  (rows ──► EngineData)
+                                               │
+          lib/engine (pure: as-of snapshot ► supplier behaviour ► simulation ► totals ► reasons ► action plan)
+                                               │
+                    lib/server (cache, pre-warm) ──► server components (app/*) and API routes (app/api/*)
+```
+
+- **The engine is pure TypeScript:** no database, no Next.js, no I/O. It takes plain rows and an as-of date and only uses events dated before it. A test adds future rows and checks that nothing changes.
+- **Nothing is changed silently:** every exclusion, fix or flag in the loader writes a `data_issues` row.
+- **Deterministic:** seeded random streams per run and item, so the same inputs always give the same numbers.
+
+```
+app/            screens: / (overview + drill-down), actions/, what-if/, inbox/, how-it-works/, data-quality/
+app/api/        score, plan-line/[id], chase, what-if, po/[id], backtest, data-issues, inbox
+components/     one folder per screen + app/ (shared) + ui/ (shadcn on Base UI)
+lib/data/       CSV -> clean rows + data_issues (rules.ts is the rule book)
+lib/db/         Drizzle schema, client (Postgres or PGlite), DB -> engine input
+lib/engine/     the score engine (pure)
+lib/inbox/      the inbox model (pure): count-once totals, filters, tree, urgency, call-first
+lib/server/     server-only cache, pre-warm, request helpers
+lib/ui/         formatting (totals that add up), plain-words glossary, URL helpers
+scripts/        migrate, seed, db-check, score (CLI), backtest
+tests/          Vitest: data rules, engine, inbox, UI helpers
+e2e/            Playwright: smoke, totals, drill-down, inbox, review fixes, screenshots
+docker/         container start-up script
+```
+
+Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn/ui, Drizzle, Postgres 16 (or PGlite), Vitest, Playwright.
+
+## Tests
+
+```bash
+npm test                                  # 98 unit tests (Vitest); the real-data ones skip without data/
+npm run e2e                               # 34 browser tests (Playwright); starts the dev server if none is running
+PW_CHANNEL=chrome npm run e2e             # same, with your installed Chrome (else run: npx playwright install chromium)
+E2E_BASE_URL=http://localhost:3000 npm run e2e   # against an app already running, e.g. the Docker one
+npm run backtest                          # every back-test table, from scratch (~16 s)
+npm run typecheck && npm run lint && npm run build   # the build needs no database
+```
+
+The e2e tests check each screen loads with its sentence, that totals add up on screen (month = days = plan bar), the drill-down and Back, keyboard focus, the inbox's filters, search, URL state and count-once totals, and they re-take the screenshots in `docs/screenshots/`.
+
+Other commands: `npm run db:check` (row counts and issues), `npm run score -- --asOf 2026-12-15 --month 2026-12` (score, range and action plan in the terminal; for a past month it also prints what was really built).
+
+## Docs
+
+| Doc | What is in it |
+|---|---|
+| [01_PARAMETERS.md](docs/01_PARAMETERS.md) | Every number the score uses: what, why, how it is learned, from which data; and what was tried and dropped |
+| [02_DATA_NOTES.md](docs/02_DATA_NOTES.md) | Every data problem: what, where, what was done |
+| [03_BACKTEST.md](docs/03_BACKTEST.md) | The back-test and calibration, table by table |
+| [DECISIONS.md](docs/DECISIONS.md) | Every non-obvious choice: decision, why (with numbers), alternatives, impact |
+| [CHANGELOG.md](docs/CHANGELOG.md) | What each phase added |
+| [PHASE_1 … 6_REPORT.md](docs/PHASE_6_REPORT.md) | One report per phase |
+| [UI_DIRECTION.md](docs/UI_DIRECTION.md), [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | The visual direction; the WCAG 2.1 AA audits |
+| [VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | The 5-minute walkthrough |
+
+## Known limits
+
+- **About 1.5 test months.** The November error (+1.4 points) is within one month's noise; what the back-test shows is that the steady optimism is gone.
+- **Build pace is factory-wide,** not per product family: there is too little history per family.
+- **"Chase now" assumes the supplier has the goods.** Nothing in the data records what a chase achieved.
+- **Plan versions and cancellations have no dates,** so they are taken as known on every back-test date.
+- **The inbox is the company's export, shown as it is;** it is not an input to the score and can differ from it (how: [02_DATA_NOTES.md §20](docs/02_DATA_NOTES.md)).
+- **Built for a desktop or projector,** light theme only; no real screen-reader pass (checked from the DOM and with axe).
+
+## What I would do next
+
+- Learn per product family and per supplier season as more months arrive, and re-run the back-test every month.
+- Record what each chase achieved, so "ships now" is learned instead of assumed.
+- Put line capacity into the what-if and the action plan (it is only in the back-test today).
+- Feed the inbox's stages back into the score as a cross-check, and flag where the two disagree.
+- A dark theme with its own checked palette, and a phone layout for buyers on the floor.

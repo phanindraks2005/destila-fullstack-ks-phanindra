@@ -154,6 +154,21 @@ test("My work: one person's problems, most urgent first, and who to call first",
   const values = (await page.getByTestId("call-value").allTextContents()).map((t) => num(t) * (t.includes("crore") ? 100 : 1));
   for (let i = 1; i < values.length; i++) expect(values[i]).toBeLessThanOrEqual(values[i - 1]);
 
+  // Our own plan's answer is right under the headline, linked, with why it can differ (D-052).
+  const ours = page.getByTestId("score-action");
+  await expect(ours).toContainText("Our December score’s top action for Rohan Mehta: Chase Sunrise Glass Works to ship PO-4827 now");
+  await expect(page.getByTestId("score-action-gain")).toHaveText("+682 units on time");
+  await expect(page.getByTestId("score-action-why")).toContainText("Call first ranks suppliers by the value of the products waiting on them");
+  await expect(ours.getByRole("link", { name: "See it in the action plan" })).toHaveAttribute("href", /\/actions\?month=2026-12&asOf=2026-12-15#step-1$/);
+  // The plan's step 1 is the same action, with the same gain.
+  await page.goto(await ours.getByRole("link", { name: "See it in the action plan" }).getAttribute("href") as string);
+  await expect(page.locator("#step-1")).toContainText("PO-4827");
+  await expect(page.locator("#step-1 [data-gain=after]")).toContainText("682");
+  // When both lists name the same supplier, the screen says so instead.
+  await open(page, `/inbox?${VIEW}&mode=work&owner=Kavya+Nair`);
+  await expect(page.getByTestId("score-action-why")).toHaveText("That is the supplier Call first puts at the top, too.");
+  await open(page, `/inbox?${VIEW}&mode=work&owner=Rohan+Mehta`);
+
   // Most urgent first: every Critical before any Warning, every Warning before any Watch.
   const sev = await page.getByTestId("urgent-list").locator("tbody tr td:first-child").allTextContents();
   const rank = sev.map((s) => (s.includes("Critical") ? 0 : s.includes("Warning") ? 1 : 2));

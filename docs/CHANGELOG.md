@@ -1,5 +1,19 @@
 # Changelog
 
+## Phase 6 (final): Docker verified, docs, submission pack
+
+- **Review fix, My work:** under the headline, our December score's top action for the person, linked to that step of the action plan, with one sentence on why it can name a different supplier from Call first (value waiting vs units it really gets built) (D-052).
+- **Docker:** verified from scratch with `docker compose down -v` then `up --build`: 161 s to "Ready" cold (image build included), 45 s with cached layers. 865 data issues, December 24.6%, every screen and API route 200, all 34 e2e tests pass against it.
+  - One clear `Ready: open http://localhost:3000` line, printed only once December's score is worked out.
+  - A two-line seed summary instead of two long tables.
+  - Stops at once with a boxed message if `data/` is missing.
+  - A health check, a clean stop, and CRLF stripped from the start-up script in the image (D-053).
+- **Fresh clone:** a clean clone plus `data/` works by the README alone, with Docker and without (npm install 84 s, `db:setup` 20 s, first page 31 s). The README now has the measured timings, a ready `.env` and PowerShell port overrides (D-054).
+- **README** rewritten for reviewers: summary, December headline, two screenshots, run it, the score in five lines, screens, back-test, architecture, tests, docs, limits, next.
+- **Video script:** `docs/VIDEO_SCRIPT.md`, 5 minutes with timestamps, clicks and words.
+- **Tests:** 98 unit (+4) and 34 end-to-end. One read-before-render race in the e2e tests fixed (the card test now waits for the four legend items). `E2E_BASE_URL` runs them against any running app.
+- **No engine change:** `npm run backtest` reproduces every table in `docs/03_BACKTEST.md` row for row.
+
 ## Phase 5: review fixes and the problems inbox
 
 **Fixes from the Phase 4 review:**

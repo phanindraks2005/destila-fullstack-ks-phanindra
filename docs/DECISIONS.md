@@ -545,3 +545,31 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
   - PGlite allows one process. The e2e run for this phase used `next start -p 3001` on a freshly seeded database, while a dev server kept the usual one.
 - **Alternatives:** `router.push` (a server round trip per click for a screen that filters in memory).
 - **Impact:** The e2e test "multi-select, shared link, Clear all, Back" covers it.
+
+## D-052 · My work shows our own plan's top action next to "Call first"
+
+- **Decision:** Under the My work headline, one line: "Our December score's top action for Rohan Mehta: Chase Sunrise Glass Works to ship PO-4827 now (toughened glass 75cm silver). It adds +682 units on time." with a link to that step of the action plan. When it names a different supplier from Call first, one sentence says why: "Call first ranks suppliers by the value of the products waiting on them; our score ranks actions by the units each one really gets built on time, and a product short of several parts gains nothing until the last one arrives." When both name the same supplier, it says so instead. When none of the plan's 10 steps is the person's, it says that.
+- **Why:** The review: two different "call first" answers for the same person would confuse a reader. Both are right for their own question. Value waiting (Neelkanth Foam, ₹9.05 crore) is what the export can rank; units unlocked (PO-4827, +682) is what our score can rank, because it knows the other parts each build still needs. Showing both, and why, is more honest than hiding one.
+- **Alternatives:** Re-rank Call first by our plan's gains (the inbox also covers January's draft, which has no score gain; and it would stop matching the export); drop Call first (it is what a buyer's phone list is).
+- **Impact:** For the six owners: Kavya Nair (step 5) and Arjun Bhatia (step 3) get the same supplier from both lists; Rohan Mehta (step 1) and Manish Gupta (step 7) differ and see the sentence; Anjali Verma and Tarun Joshi have no step in the plan. Pure helper `lib/inbox/score-action.ts`, 4 unit tests, and the My work e2e test checks the line, the gain and that the link lands on the same step. If the plan cannot be worked out, the inbox still opens without the line.
+
+## D-053 · Docker start-up: stop early without data, say "Ready" only when it is
+
+- **Decision:**
+  - `docker/entrypoint.sh`: if `data/tables` is missing, print a boxed message (what is missing, how to fix it, press Ctrl+C) and exit 1 before touching the database.
+  - Then migrate, seed with a two-line summary (`SEED_SUMMARY=short`), start Next, and print `Ready: open http://localhost:3000` only once `/api/score` for December answers (the pre-warm is done).
+  - The app has a health check (`/api/data-issues`, 300 s start period). SIGTERM is passed to Next so `docker compose down` is quick.
+  - The image strips CRLF from the start-up script (`sed`) before building: a Windows checkout without `.gitattributes` would otherwise break `sh`.
+  - `APP_PORT` and `DB_PORT` change the published ports; the Ready line uses `APP_PORT`.
+- **Why:** The reviewer's first minute. Before, the seed printed two 60-row tables and Next's own "Ready" came before the score was worked out; with no data it started anyway and every page failed. The CRLF case happened in this repo: a scripted edit wrote the script with CRLF, which only `.gitattributes` kept out of git.
+- **Alternatives:** A multi-stage slim image (the start-up needs tsx and drizzle, so the saving is small and the risk is not); a separate seed container (one more thing to wait for).
+- **Impact:** Cold first start, image build included: 161 s to the Ready line (8 GB, 12 CPUs); a fresh clone with cached layers: 45 s. All 34 e2e tests pass against the Docker app.
+
+## D-054 · Final verification: a fresh clone, both run paths, and the code zip from git
+
+- **Decision:**
+  - The fresh-clone test clones the repo into a temporary folder, adds only `data/`, and follows README.md alone: (a) `docker compose up --build`, (b) `npm install`, a two-line PGlite `.env`, `npm run db:setup`, `npm run dev`. The folder is deleted afterwards.
+  - `08_code.zip` is made with `git archive` from the tagged final commit (`v1.0`), so it holds exactly what git holds: no `data/`, `.env`, `.pglite/`, `node_modules/` or build output.
+- **Why:** That is what a reviewer does. A zip of the working folder could carry the data or a local database by accident; `git archive` cannot, and the whole history was checked to have no `data/` path, `.env` or CSV in any commit.
+- **Alternatives:** Zipping the folder with an exclude list (one missed pattern publishes the data).
+- **Impact:** The README gained the measured timings, a ready-to-copy `.env`, the port overrides for PowerShell and a note that npm's "allow-scripts" warning needs no action.

@@ -1,10 +1,11 @@
 # CLAUDE.md
 
-Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.0, submitted (Phase 6 final).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
-- **Never commit `data/`.** The take-home data must not be published. It is in `.gitignore`; check `git status` before every commit.
+- **Never commit `data/`.** The take-home data must not be published. It is in `.gitignore`; check `git status` before every commit. The code zip is `git archive` of a commit, never a zip of the folder (D-054).
+- **Shell scripts stay LF.** `.gitattributes` forces `*.sh eol=lf`; the image also strips CRLF from `docker/entrypoint.sh`. Python edits on Windows write CRLF unless `newline="\n"`.
 - **The engine is pure.** `lib/engine/` never imports the database, Next.js or Node I/O. It takes `EngineData` (plain rows) and returns plain results. Database access lives in `lib/db/`, caching in `lib/server/`.
 - **As-of discipline.** On date D the engine may use only events dated before D (and snapshots dated ≤ D). Never read current-state columns (`status`, `received_qty`, …). The as-of test in `tests/engine/engine.test.ts` must stay green.
 - **Fairness.** Score against the month's final plan version. Re-planning must never raise a month's score.
@@ -34,7 +35,8 @@ E2E_BASE_URL=http://localhost:3001 npm run e2e          # against another server
 npm run typecheck && npm run lint && npm run build      # before committing
 ```
 
-No Docker on this machine: `.env` uses `DATABASE_URL=pglite://./.pglite`. Reviewers use `docker compose up --build`.
+Local dev uses PGlite: `.env` has `DATABASE_URL=pglite://./.pglite`. Docker Desktop is installed per user (CLI: `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin\docker.exe`, not on the Bash PATH); start Docker Desktop first.
+Reviewers use `docker compose up --build`: it stops with a clear message if `data/tables` is missing, and prints `Ready: open http://localhost:3000` once December's score is warm (D-053). Port 3000 must be free (stop `npm run dev`), or set `APP_PORT`.
 PGlite allows one process: stop the dev server before `npm run backtest`/`score` from the database, or use `--source csv`.
 
 ## UI rules (Phase 4)
@@ -44,6 +46,7 @@ PGlite allows one process: stop the dev server before `npm run backtest`/`score`
 - **Totals add up on screen.** Use `apportion()` for any displayed column that has a total (D-039). `e2e/totals.spec.ts` must stay green.
 - **Drill state is in the URL** (`day`, `order`, `line`, `po`, and `part` to point at one part of a line), changed with `history.pushState`; always keep `month` and `asOf` (D-037, D-050).
 - **No cause without an answer:** each cause in "Why it's low" shows its plan step, "assumed in the score", or why there is none (`lib/ui/why-answer.ts`, D-044). Long text is clamped with "Show more" (`components/app/expandable.tsx`), never cut off.
+- **Two "call first" answers are both shown:** My work puts our plan's top action for the person under Call first, with why they can differ (`lib/inbox/score-action.ts`, D-052).
 - **Inbox state is in the URL** (`mode=work`, repeatable `customer`, `owner`, `stage`, `severity`, `vendor`, `cause`, and `q`), mirrored in local state with a `popstate` listener (D-051).
 - **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
 - **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
@@ -92,7 +95,8 @@ lib/
   db/                       Drizzle schema, client (Postgres or PGlite), engine-data.ts (DB -> EngineData)
   server/                   server-only: engine-cache.ts (data + LRU of prepared scores, plan, back-tests, issues),
                             http.ts (zod, errors), views.ts (page data + plain error messages), inbox.ts (inbox rows)
-  inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts
+  inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts,
+                            score-action.ts (our plan's top action per person, for My work)
   ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, why-answer, api client
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
@@ -100,7 +104,8 @@ tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
 tests/inbox/ tests/ui/      inbox model (fixtures + real data), cause answers
 e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, screenshots (writes docs/screenshots/ 01-07)
-docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-5),
+docker/entrypoint.sh        container start-up: data check -> migrate -> seed -> serve -> "Ready"
+docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
                             UI_DIRECTION, ACCESSIBILITY, screenshots/
 data/                       take-home CSVs. NOT in git
 ```

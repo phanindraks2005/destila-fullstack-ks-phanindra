@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { Info, LayoutList, UserRound } from "lucide-react";
+import { ArrowRight, Info, LayoutList, Target, UserRound } from "lucide-react";
 import { applyFilters, callFirst, facetCounts, naiveSums, SEVERITIES, totals, type Facet, type InboxRow, type Severity } from "@/lib/inbox/model";
+import { scoreTopAction, WHY_THEY_DIFFER, type PlanStepLite } from "@/lib/inbox/score-action";
 import { day, plural, rupees, units } from "@/lib/ui/format";
+import { AS_OF_MAX, href } from "@/lib/ui/params";
 import { cn } from "@/lib/utils";
 import { BarList } from "./bars";
 import { FilterBar } from "./filter-bar";
@@ -21,7 +23,7 @@ const ALL_FACETS: Facet[] = ["customer", "owner", "stage", "severity", "vendor",
  *  - My work (a buyer): one owner's problems, most urgent first, and which supplier to call first.
  * Every total counts each product once and each order once (D-045).
  */
-export function InboxScreen({ rows, roles, exportDate }: { rows: InboxRow[]; roles: Record<string, string>; exportDate: string }) {
+export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { rows: InboxRow[]; roles: Record<string, string>; exportDate: string; planSteps?: PlanStepLite[] | null }) {
   const s = useInboxState();
   const { mode, filters } = s;
   const owner = mode === "work" ? filters.owner[0] : undefined;
@@ -86,7 +88,7 @@ export function InboxScreen({ rows, roles, exportDate }: { rows: InboxRow[]; rol
           </section>
         </>
       ) : (
-        <MyWork rows={rows} shown={shown} owner={owner} s={s} roles={roles} />
+        <MyWork rows={rows} shown={shown} owner={owner} s={s} roles={roles} planSteps={planSteps} />
       )}
     </div>
   );
@@ -290,7 +292,7 @@ function SeverityStrip({ counts }: { counts: ReturnType<typeof facetCounts> }) {
 // My work: one person's problems and who to call
 // ---------------------------------------------------------------------------------
 
-function MyWork({ rows, shown, owner, s, roles }: { rows: InboxRow[]; shown: InboxRow[]; owner?: string; s: State; roles: Record<string, string> }) {
+function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[]; shown: InboxRow[]; owner?: string; s: State; roles: Record<string, string>; planSteps: PlanStepLite[] | null }) {
   const owners = facetCounts(rows, { ...s.filters, owner: [] }, "owner");
   const t = totals(shown);
   const calls = owner ? callFirst(shown) : [];
@@ -344,6 +346,7 @@ function MyWork({ rows, shown, owner, s, roles }: { rows: InboxRow[]; shown: Inb
               </>
             )}
           </Headline>
+          {planSteps && <ScoreAction steps={planSteps} owner={owner} callFirstVendor={calls[0]?.vendor ?? null} />}
           <div className="mt-10 space-y-12">
             <CallFirst rows={shown} />
             <section aria-labelledby="mine-filters">
@@ -368,5 +371,50 @@ function MyWork({ rows, shown, owner, s, roles }: { rows: InboxRow[]; shown: Inb
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Our own plan's answer next to Call first (D-052). Call first ranks suppliers by value
+ * waiting; our plan ranks actions by units they really get built on time. Both are shown,
+ * and the reader is told why they can name different suppliers.
+ */
+function ScoreAction({ steps, owner, callFirstVendor }: { steps: PlanStepLite[]; owner: string; callFirstVendor: string | null }) {
+  const top = scoreTopAction(steps, owner, callFirstVendor);
+  const planHref = (n?: number) => `${href("/actions", { month: "2026-12", asOf: AS_OF_MAX })}${n ? `#step-${n}` : ""}`;
+  return (
+    <div className="mt-6 flex max-w-4xl gap-3 rounded-[10px] border border-border bg-card p-4 text-base" data-testid="score-action">
+      <Target aria-hidden className="mt-0.5 size-5 shrink-0 text-info" />
+      <div>
+        {top ? (
+          <p>
+            <span className="font-semibold">Our December score&rsquo;s top action for {owner}:</span> {top.step.text}.{" "}
+            {top.step.n > 1 ? `As step ${top.step.n} of the plan, it adds ` : "It adds "}
+            <span className="tabular font-semibold" data-testid="score-action-gain" data-units={top.step.gainUnits}>
+              +{units(top.step.gainUnits)} units on time
+            </span>
+            .{" "}
+            <a href={planHref(top.step.n)} className="inline-flex items-center gap-1 font-semibold text-info underline-offset-4 hover:underline">
+              See it in the action plan
+              <ArrowRight aria-hidden className="size-4" />
+            </a>
+          </p>
+        ) : (
+          <p>
+            <span className="font-semibold">None of the {steps.length} steps in our December action plan is for {owner}.</span> Those steps are the
+            actions that add the most units on time this month.{" "}
+            <a href={planHref()} className="inline-flex items-center gap-1 font-semibold text-info underline-offset-4 hover:underline">
+              See the action plan
+              <ArrowRight aria-hidden className="size-4" />
+            </a>
+          </p>
+        )}
+        {top && (
+          <p className="mt-1 text-muted-foreground" data-testid="score-action-why">
+            {top.sameSupplier ? "That is the supplier Call first puts at the top, too." : WHY_THEY_DIFFER}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

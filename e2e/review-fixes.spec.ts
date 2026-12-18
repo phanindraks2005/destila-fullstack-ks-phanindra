@@ -12,7 +12,9 @@ test("1-2 the cards use the plan bar's words and show the split; lost says some 
   await expect(page.getByTestId("still-to-build-split")).toHaveText("3,490 expected on time, 10,810 at risk");
   await expect(cards).toContainText("Their day passed before they were built. 630 were built late.");
   // The split is the bar's own numbers.
-  const legend = (await page.getByRole("list", { name: "What the bar shows" }).first().getByRole("listitem").allTextContents()).map((t) => num(t.match(/[\d,]+\s*$/)?.[0]));
+  const items = page.getByRole("list", { name: "What the bar shows" }).first().getByRole("listitem");
+  await expect(items).toHaveCount(4);
+  const legend = (await items.allTextContents()).map((t) => num(t.match(/[\d,]+\s*$/)?.[0]));
   expect(legend.slice(1, 3)).toEqual([3490, 10810]);
 });
 

@@ -26,11 +26,18 @@ services:
       DATABASE_URL: postgres://destila:destila@db:5432/destila
       DATA_DIR: /app/data
       SEED_ON_START: "true"
+      APP_PORT: ${APP_PORT:-3000} # only for the "Ready: open ..." line
     volumes:
       # The CSVs are not in git (the brief forbids publishing them); mount them read-only.
       - ./data:/app/data:ro
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-3000}:3000" # set APP_PORT if 3000 is taken on your machine
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/data-issues || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 300s
 
 volumes:
   pgdata:
