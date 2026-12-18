@@ -245,3 +245,66 @@ Every stop showed a 3 px outline in both themes (the native date-picker button i
 
 - The gauge, staircase and pipeline bars are drawings: each has one sentence for screen readers (`role="img"` with the numbers), and the same numbers are on the page as text.
 - Not tested with a real screen reader in this pass; names and roles were read from the DOM and the axe tree.
+
+## UI v3: the readiness ring (branch `ui-v3`)
+
+WCAG 2.1 AA, checked 18 Dec 2026 on the Overview, the shell and the Suppliers placeholder, in both themes, at 1440 × 900, 1280 × 800 and 720 px wide (200% zoom).
+
+### How it was checked
+
+- **axe-core** (`e2e/a11y.spec.ts`, tags wcag2a/aa/21a/21aa): the Overview with the calendar, with an arc hovered and with an arc's order list open, plus the nine other views, each in dark and Presentation. **0 violations** in all 20 runs.
+- **Keyboard** by hand and in `e2e/overview-v3.spec.ts`.
+- **Contrast** computed from the tokens (WCAG formula), below.
+- **Reflow:** at 720 px wide the page is one column with no sideways scroll; the sidebar shows icons only; each link keeps its name for screen readers (hidden text) and shows it on hover (`title`).
+
+### Findings and fixes
+
+| # | Issue | Criterion | Fix |
+|---|---|---|---|
+| 1 | Approved light lime, blue and amber fail as small text (4.50 / 4.28 / 4.00:1 on the page, 4.08 lime on a tile) | 1.4.3 | Text in a status colour uses a darker step of the same hue (≥ 4.8:1 on every light surface); marks keep the approved colours (D-069) |
+| 2 | Calendar day number on a hovered tile, light: 4.28:1 | 1.4.3 | Hover is the nav colour in light (4.84:1) |
+| 3 | Ring labels faded to 40% when an arc was chosen | 1.4.3 | Labels stay at full strength; only the arcs fade |
+| 4 | "Expected" swatch text on How it works, light: 4.3:1 | 1.4.3 | The swatch uses the info token |
+| 5 | Attention links' two lines had no space between them in the text | 4.1.2 (name) | `{" "}` between the lines; names now read "Urgent: 4 POs not approved oldest PO-4750 · 76 days" |
+
+### Colour contrast (v3 tokens)
+
+| Pair | Dark | Light | Needs |
+|---|---|---|---|
+| Text on page / tile | 17.65 / 16.62 | 16.23 / 14.72 | 4.5 |
+| Text-2 on page / strip | 7.88 / 7.60 | 7.04 / 7.48 | 4.5 |
+| Text-3 on page / strip / tile | 5.61 / 5.42 / 5.28 | 5.54 / 5.88 / 5.02 | 4.5 |
+| Text-3 on a hovered tile | 4.72 (hairline) | 4.84 (nav) | 4.5 |
+| Lime on page / tile | 17.00 / 16.01 | 5.34 / 4.84 (text step #476F0E) | 4.5 |
+| Expected, at risk, lost as text on page | 9.07, 9.08, 5.93 | 5.44, 5.49, 5.33 (text steps) | 4.5 |
+| Late / urgent text on page / strip | 7.53 / 7.27 | 5.84 / 6.20 | 4.5 |
+| Arcs and bars (marks) on page: expected, at risk, lost, lime | 9.07, 9.08, 5.93, 17.00 | 4.28, 4.00, 4.85, 4.50 | 3 |
+| Focus ring (text colour) on page | 17.65 | 16.23 | 3 |
+
+Control borders (#23242f dark 1.28:1, #D2CCBE light 1.44:1) and leader lines (2.18 / 1.97) are below 3:1 by design. They are not the only way to find a control: every control has an icon and a word, and the leader lines only join a label to its arc (the label names the part on its own). Recorded, not hidden.
+
+**Colour-blind check** (dataviz validator, approved palette): dark at-risk/lost ΔE 13.6 for normal vision (floor 15) and 12.9 under CVD; light at-risk/lost 8.0 normal, 5.7 deutan. Colour never carries this alone: each arc is named on the ring, always in plan order with 3 px gaps; the calendar's two bars differ by position (days gone, days ahead) and are named in the legend; urgent and watch in the strip are a filled dot and a hollow ring, and the screen-reader text says "Urgent:" or "Watch:".
+
+### Keyboard (v3 Overview)
+
+| Element | Tab | Enter / Space | Escape |
+|---|---|---|---|
+| Sidebar links, collapse | in reading order | go / collapse ("Collapse menu", "Expand menu") | |
+| As-of date | after the menu | opens the date popover; focus moves in | closes it, focus returns |
+| Search | after the date | disabled for now; the tooltip says search comes in the next update | |
+| Month switch, theme | after search | switch month (`aria-pressed`) / theme (name says which theme it switches to) | |
+| Needs attention | four links | open the page that fixes each | |
+| Ring arcs | four stops in plan order | list the arc's biggest orders; focus moves to "Back to calendar" | closes the list, focus back on the arc |
+| Calendar days | one stop per build day | opens the day's drill-down (v2 sheet, focus kept inside) | closes the sheet, focus back on the day |
+| Do first | five links | open that step of the action plan | |
+
+Focus on an arc is shown by the arc itself: it thickens from 20 to 26 px and the other three fade to 25%, and the centre switches to that part. Other controls use a 2 px outline in the text colour.
+
+### Reduced motion
+
+The arcs' thickening and fading are colour and width transitions that are switched off under `prefers-reduced-motion`; nothing on the v3 Overview moves on its own.
+
+### Known limits
+
+- Do first's links are 21 px tall (WCAG 2.2's 24 px target, not part of 2.1 AA); each row is 56 px with the owner line, so they are well spaced.
+- Screen-reader output was read from the accessibility tree, not tested with NVDA or VoiceOver.

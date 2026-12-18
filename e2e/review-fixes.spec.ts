@@ -3,19 +3,15 @@ import { VIEW, num } from "./helpers";
 
 // Phase 5: the six fixes from the review of Phase 4.
 
-test("1-2 the cards use the plan bar's words and show the split; lost says some were built late", async ({ page }) => {
+test("1-2 the ring uses the plan's words and shows the split; lost says some were built late", async ({ page }) => {
   await page.goto(`/?${VIEW}`);
-  const cards = page.getByTestId("headline-cards");
-  await expect(cards).toContainText("Built on time");
-  await expect(cards).toContainText("Still to build");
-  await expect(cards).not.toContainText("Still possible");
-  await expect(page.getByTestId("still-to-build-split")).toHaveText("3,490 expected on time, 10,810 at risk");
-  await expect(cards).toContainText("Their day passed before they were built. 630 were built late.");
-  // The split is the bar's own numbers (UI v2: the four tiles replace the bar's legend).
-  const tiles = page.getByTestId("kpi");
-  await expect(tiles).toHaveCount(4);
-  const legend = (await Promise.all((await tiles.all()).map((t) => t.getAttribute("data-units")))).map((t) => num(t ?? undefined));
-  expect(legend.slice(1, 3)).toEqual([3490, 10810]);
+  // UI v3: the readiness ring replaces the four tiles; each segment is a button named by its numbers.
+  const segs = page.getByTestId("ring-seg");
+  await expect(segs).toHaveCount(4);
+  await expect(segs.nth(0)).toHaveAccessibleName(/^Built on time: 2,660 units, 11% of the plan\./);
+  const units = (await Promise.all((await segs.all()).map((t) => t.getAttribute("data-units")))).map((t) => num(t ?? undefined));
+  expect(units.slice(1, 3)).toEqual([3490, 10810]);
+  await expect(page.locator('[data-testid=ring-seg][data-seg=lost]')).toHaveAccessibleName(/Their day passed before they were built\. 630 were built late\./);
 });
 
 test("3 every cause in 'Why it's low' has an answer", async ({ page }) => {

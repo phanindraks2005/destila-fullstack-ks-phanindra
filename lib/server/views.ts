@@ -10,7 +10,11 @@ import { ERRORS } from "@/lib/ui/copy";
 import { monthName } from "@/lib/ui/format";
 import { buildOverview, type OverviewData } from "@/lib/ui/overview";
 import type { View } from "@/lib/ui/params";
+import { needsAttention, type AttentionItem } from "@/lib/ui/attention";
+import { totals } from "@/lib/inbox/model";
+import { AS_OF_MAX } from "@/lib/ui/params";
 import { getChasePlan, getPrepared, hasPlan } from "./engine-cache";
+import { getInbox } from "./inbox";
 
 export type Loaded<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -44,6 +48,32 @@ export async function scoreFor(view: View): Promise<ScoreResult> {
 export async function overviewFor(view: View): Promise<{ overview: OverviewData; plan: ChasePlan }> {
   const [score, plan] = await Promise.all([scoreFor(view), getChasePlan(view.asOf, view.month)]);
   return { overview: buildOverview(score), plan };
+}
+
+/**
+ * "Needs attention" for the Overview (UI v3, D-068): the inputs as known on the as-of date,
+ * decided by the pure rules in lib/ui/attention.ts. The inbox is today's export, so it only
+ * counts when the as-of date is the data's today; if it cannot be read the item is left out.
+ */
+export async function attentionFor(view: View, plan: ChasePlan | null): Promise<AttentionItem[]> {
+  const prep = await getPrepared(view.asOf, view.month);
+  const { s } = prep;
+  const scored = new Set(s.lines.filter((l) => l.buildDate.startsWith(view.month)).map((l) => l.soId));
+  const age = new Map<string, { poId: string; soId: string; ageDays: number }>();
+  for (const o of s.openPoLines)
+    if (o.approvedDay === null && scored.has(o.soId) && !age.has(o.poId)) age.set(o.poId, { poId: o.poId, soId: o.soId, ageDays: s.asOfDay - o.createdDay });
+  const cancelled = new Map<string, number>();
+  for (const l of s.cancelledLines) cancelled.set(l.soId, (cancelled.get(l.soId) ?? 0) + l.plannedQty);
+  const isToday = view.asOf === AS_OF_MAX;
+  const critical = isToday ? await getInbox().then((rows) => totals(rows).critical).catch(() => 0) : 0;
+  return needsAttention({
+    asOf: view.asOf,
+    isToday,
+    plan,
+    unapprovedPos: [...age.values()],
+    criticalProblems: critical,
+    cancelled: [...cancelled].map(([soId, units]) => ({ soId, units })).sort((a, b) => b.units - a.units),
+  });
 }
 
 // ---------------------------------------------------------------------------------

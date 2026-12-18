@@ -58,7 +58,7 @@ async function HowItWorks({ searchParams }: Pick<PageProps<"/how-it-works">, "se
           is changed during the month, the score is still measured against the final plan, so re-planning never makes the score look better.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4 text-xl">
-          <span className="rounded-[8px] bg-seg-expected px-4 py-2 font-semibold text-on-mark">Units expected on time</span>
+          <span className="rounded-[8px] bg-info px-4 py-2 font-semibold text-on-mark">Units expected on time</span>
           <span className="text-2xl text-muted-foreground" aria-label="divided by">
             ÷
           </span>

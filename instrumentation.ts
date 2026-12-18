@@ -1,6 +1,6 @@
 /**
- * Runs once when the server starts: computes the default view (15 Dec, December) and the
- * back-tests in the background, so the first page load does not wait for the engine (score and plan take about 7 s cold, D-038).
+ * Runs once when the server starts: computes the default view (15 Dec, December), the
+ * back-tests and the Overview's score trend (UI v3) in the background, so the first page load does not wait for the engine (score and plan take about 7 s cold, D-038).
  * Never at build time (no database then), and a failure only logs: pages compute on demand.
  */
 export async function register() {

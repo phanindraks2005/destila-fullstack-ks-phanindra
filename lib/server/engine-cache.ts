@@ -129,4 +129,8 @@ export async function prewarm(asOf: string, month: string): Promise<void> {
   console.log(`[prewarm] ${month} as of ${asOf}: score and action plan ready in ${Math.round(performance.now() - t0)} ms`);
   await getBacktests();
   console.log(`[prewarm] back-tests ready in ${Math.round(performance.now() - t0)} ms`);
+  // Last: the Overview's score trend (one score per day so far this month, D-067).
+  const { getTrend } = await import("./trend");
+  await getTrend(month, asOf);
+  console.log(`[prewarm] score trend ready in ${Math.round(performance.now() - t0)} ms`);
 }

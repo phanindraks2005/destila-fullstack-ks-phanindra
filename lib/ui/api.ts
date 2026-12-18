@@ -5,6 +5,7 @@
 import type { PlanLineDetail, PoDetail } from "@/lib/engine";
 import type { WhatIfOverride, WhatIfResult } from "@/lib/engine/types";
 import { ERRORS } from "./copy";
+import type { Trend } from "./trend";
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +45,7 @@ export const api = {
     call<PlanLineDetail>(`/api/plan-line/${encodeURIComponent(id)}?${qs({ asOf, month })}`, undefined, signal),
   po: (id: string, asOf: string, month: string, signal?: AbortSignal) =>
     call<PoDetail>(`/api/po/${encodeURIComponent(id)}?${qs({ asOf, month })}`, undefined, signal),
+  trend: (month: string, asOf: string, signal?: AbortSignal) => call<Trend>(`/api/score/trend?${qs({ month, asOf })}`, undefined, signal),
   whatIf: (asOf: string, month: string, overrides: WhatIfOverride[], signal?: AbortSignal) =>
     call<WhatIfResult>(
       "/api/what-if",

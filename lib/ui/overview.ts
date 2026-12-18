@@ -43,6 +43,8 @@ export interface DayRow extends Split {
   past: boolean;
   lines: number;
   orders: number;
+  /** The part (or design) that costs this day the most units at risk, in plain words; null if none. */
+  heldBackBy: string | null;
 }
 
 export interface WhyRow {
@@ -140,12 +142,17 @@ export function buildOverview(r: ScoreResult): OverviewData {
   const dayMap = new Map<string, DayRow>();
   for (const l of lines) {
     let d = dayMap.get(l.date);
-    if (!d) dayMap.set(l.date, (d = { ...EMPTY(), date: l.date, onTime: 0, past: l.date < r.asOf, lines: 0, orders: 0 }));
+    if (!d) dayMap.set(l.date, (d = { ...EMPTY(), date: l.date, onTime: 0, past: l.date < r.asOf, lines: 0, orders: 0, heldBackBy: null }));
     add(d, l);
     d.onTime += l.onTime;
     d.lines++;
   }
-  for (const d of dayMap.values()) d.orders = new Set(lines.filter((l) => l.date === d.date).map((l) => l.soId)).size;
+  for (const d of dayMap.values()) {
+    const own = lines.filter((l) => l.date === d.date);
+    d.orders = new Set(own.map((l) => l.soId)).size;
+    // The same sharing as "Why it's low", for this day's lines only: the part that loses it most units.
+    if (!d.past) d.heldBackBy = whyLow(own, r).find((w) => w.kind === "part" || w.kind === "design")?.title ?? null;
+  }
   const days = [...dayMap.values()].sort((a, b) => a.date.localeCompare(b.date));
 
   // Whole units that add up both ways: each day's on-time units are apportioned so the days
@@ -275,4 +282,93 @@ export function whyLow(lines: LineRow[], r: Pick<ScoreResult, "execution">): Why
       return { ...g, orders: soSet.size };
     })
     .sort((a, b) => b.units - a.units);
+}
+
+// ---------------------------------------------------------------------------------
+// UI v3: the ring's segments, their orders, and the headline in words
+// ---------------------------------------------------------------------------------
+
+export const SEGMENT_KEYS = ["built", "expected", "atRisk", "lost"] as const;
+export type SegKey = (typeof SEGMENT_KEYS)[number];
+
+export interface SegmentOrder {
+  soId: string;
+  customer: string;
+  /** Units of this order in the segment (whole; the segment's orders add up to its total). */
+  units: number;
+  /** The order's planned units this month. */
+  planned: number;
+}
+
+export interface SegmentSummary {
+  key: SegKey;
+  units: number;
+  /** Whole percent of the plan; the four add up to 100. */
+  pct: number;
+  orders: number;
+  /** Biggest orders first. */
+  top: SegmentOrder[];
+}
+
+/**
+ * The four parts of the plan with their orders, biggest first. Each order's units are
+ * apportioned so all of a segment's orders add up to the segment's total on screen (D-039),
+ * and the four whole percents add up to 100.
+ */
+export function segments(o: Pick<OverviewData, "total" | "lines">, topN = 6): SegmentSummary[] {
+  const t = o.total;
+  const pcts = apportion(
+    SEGMENT_KEYS.map((k) => (t.planned ? (t[k] / t.planned) * 100 : 0)),
+    t.planned ? 100 : 0,
+  );
+  const plannedBySo = new Map<string, number>();
+  const customer = new Map<string, string>();
+  for (const l of o.lines) {
+    plannedBySo.set(l.soId, (plannedBySo.get(l.soId) ?? 0) + l.planned);
+    customer.set(l.soId, l.customer);
+  }
+  return SEGMENT_KEYS.map((key, i) => {
+    const bySo = new Map<string, number>();
+    for (const l of o.lines) if (l[key] > 0) bySo.set(l.soId, (bySo.get(l.soId) ?? 0) + l[key]);
+    const ids = [...bySo.keys()];
+    const whole = apportion(
+      ids.map((id) => bySo.get(id)!),
+      t[key],
+    );
+    const all = ids
+      .map((soId, j) => ({ soId, customer: customer.get(soId) ?? "", units: whole[j], planned: plannedBySo.get(soId) ?? 0 }))
+      .filter((x) => x.units > 0)
+      .sort((a, b) => b.units - a.units || a.soId.localeCompare(b.soId));
+    return { key, units: t[key], pct: pcts[i], orders: all.length, top: all.slice(0, topN) };
+  });
+}
+
+const FRACTIONS: [number, string][] = [
+  [0.1, "a tenth"],
+  [0.2, "a fifth"],
+  [0.25, "a quarter"],
+  [1 / 3, "a third"],
+  [0.4, "two fifths"],
+  [0.5, "half"],
+  [0.6, "three fifths"],
+  [2 / 3, "two thirds"],
+  [0.75, "three quarters"],
+  [0.8, "four fifths"],
+  [0.9, "nine tenths"],
+];
+
+/** 0.246 -> "about a quarter"; a share more than 2 points from a simple fraction stays a percent ("about 37%"). */
+export function shareInWords(share: number): string {
+  if (share < 0.02) return "almost none";
+  if (share > 0.98) return "all";
+  const near = FRACTIONS.find(([f]) => Math.abs(share - f) <= 0.02);
+  return near ? `about ${near[1]}` : `about ${Math.round(share * 100)}%`;
+}
+
+/** The Overview's one sentence (UI v3): what the month will build, in words a plant head says. */
+export function headlineOf(o: Pick<OverviewData, "month" | "planStatus" | "monthOver" | "total">, monthLabel: string): string {
+  const s = o.total.score;
+  if (o.monthOver) return `${monthLabel} built ${Math.round(s * 1000) / 10}% of its plan on time.`;
+  if (o.planStatus === "draft") return `${monthLabel}'s draft plan: ${shareInWords(s)} of it could be built on time.`;
+  return `${monthLabel} will build ${shareInWords(s)} of its plan on time.`;
 }

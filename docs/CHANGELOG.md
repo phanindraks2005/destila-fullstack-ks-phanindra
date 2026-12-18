@@ -1,5 +1,22 @@
 # Changelog
 
+## UI v3 part 1: design system, shell, overview (branch `ui-v3`, not merged)
+
+Presentation only: no engine number changed. `npm run backtest` reproduces every table row of `docs/03_BACKTEST.md`. Built on the approved design in `docs/design-v3/`; full report with screenshots against the design: `docs/UI_V3_REPORT.md`.
+
+- **Design system:** one token layer for both themes (near-black dark by default, warm paper "presentation" for projectors), mapped into Tailwind; Archivo with narrowed big numbers, JetBrains Mono for labels, dates and IDs; hairlines and no shadows; lime means only "good / do this" (D-064, D-065, D-069). The tokens are written down in `docs/design-v3/DESIGN.md`.
+- **Shell:** a 216 px sidebar with a ring wordmark and lucide icons, including the new **Suppliers** screen (a placeholder until part 2); a top bar with the as-of date and plan in mono (the date opens a picker), a search box (opens in part 2), the month switch and an icon-only theme button (D-066).
+- **Overview:**
+  - **Needs attention** strip: actions due today or late, POs waiting 50+ days for approval, critical inbox problems, cancelled orders still in the plan; each links to the page that fixes it (D-068).
+  - **The readiness ring:** four arcs that add up to the plan, labelled directly. Point at or tab to an arc to read it in the centre; click or press Enter to list its biggest orders (D-066).
+  - **The score trend:** how this month's score moved each day since the 1st, with its likely range narrowing, from a new endpoint `GET /api/score/trend` that is cached and pre-warmed (D-067).
+  - **"Five calls today lift it to 30.9%"** and **Copy today's brief** (three lines for a chat or email, D-070).
+  - **The month calendar:** each day's on-time share; point at a day for what holds it back most; click to drill in.
+  - **Do first:** the plan's first five steps with owner, urgency and gain.
+  - Kept below the first screen: the by-day table, "Why it's low" with its answers, January's "Start now".
+- **Accessibility:** 0 axe violations on ten views in both themes; contrast for every v3 pair computed; light-theme text steps for status colours (`docs/ACCESSIBILITY.md`, UI v3).
+- **Tests:** 118 unit tests (+20: needs-attention rules, the brief, the trend, the ring and calendar on real data) and 75 end-to-end (+30: the v3 Overview interactions and an axe run per view and theme). Screenshots of every screen in both themes in `docs/screenshots/v3/`.
+
 ## UI v2: dark command centre (branch `ui-v2`, not merged)
 
 Presentation only: no engine, API or number changed. `npm run backtest` reproduces all 78 table rows of `docs/03_BACKTEST.md`; 98 unit tests pass. Full report with before/after screenshots: `docs/UI_V2_REPORT.md`.

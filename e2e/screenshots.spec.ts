@@ -2,9 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { VIEW } from "./helpers";
 
 // Screenshots at 1440x900, reduced motion so numbers are final.
-//  - docs/screenshots/01-07: the README's seven, in the default (dark) theme.
-//  - docs/screenshots/v2/after/<theme>/01-09: UI v2's before/after set, dark and Presentation
-//    (the v1 "before" set is in docs/screenshots/v2/before/, taken once from the v1 build).
+//  - docs/screenshots/v3/<theme>/01-09: every screen in UI v3's frame, dark and light ("presentation").
+//    The Overview is also taken at 1280x800 (01-overview-1280.png), to compare with docs/design-v3.
+//  - The README's seven (docs/screenshots/01-07) and the v2 set (docs/screenshots/v2/) are a record
+//    of earlier builds and are no longer rewritten (UI v3 part 1 changes only the frame and the Overview).
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 
 // After the network is quiet, give hydration a moment to put the plan bar and charts in their final state.
@@ -58,8 +59,13 @@ for (const theme of ["dark", "presentation"] as const) {
         await page.goto(s.path);
         await s.ready(page);
         await settle(page);
-        await page.screenshot({ path: `docs/screenshots/v2/after/${theme}/${s.v2}.png` });
-        if (theme === "dark" && s.readme) await page.screenshot({ path: `docs/screenshots/${s.readme}.png` });
+        if (s.v2 === "01-overview") await expect(page.getByTestId("trend")).toBeVisible();
+        await page.screenshot({ path: `docs/screenshots/v3/${theme}/${s.v2}.png` });
+        if (s.v2 === "01-overview") {
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await settle(page);
+          await page.screenshot({ path: `docs/screenshots/v3/${theme}/01-overview-1280.png` });
+        }
       });
     }
   });

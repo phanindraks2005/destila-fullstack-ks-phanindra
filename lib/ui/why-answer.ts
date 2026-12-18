@@ -5,7 +5,7 @@
  * Pure: takes the overview's causes and the action plan, returns words and links.
  */
 import type { ChaseAction, ChasePlan } from "@/lib/engine/types";
-import { actionText } from "./copy";
+import { actionText, lowerFirst } from "./copy";
 import { day, plural, signedUnits, units } from "./format";
 import type { WhyRow } from "./overview";
 
@@ -21,7 +21,6 @@ export type CauseAnswer = (
   note?: string;
 };
 
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** What fixing this cause means: the part (rmCode) or the product's design (fgCode). */
 function causeTarget(w: WhyRow): { rmCode?: string; fgCode?: string } {
@@ -37,7 +36,7 @@ const acts = (a: ChaseAction, t: { rmCode?: string; fgCode?: string }) =>
 function gerund(text: string): string {
   const VERBS: Record<string, string> = { Approve: "approving", Chase: "chasing", Clear: "clearing", Raise: "raising", Order: "ordering" };
   const [first, ...rest] = text.split(" ");
-  return [VERBS[first] ?? lower(first), ...rest].join(" ");
+  return [VERBS[first] ?? lowerFirst(first), ...rest].join(" ");
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -60,7 +59,7 @@ function worstNote(w: WhyRow, t: { rmCode?: string; fgCode?: string }, plan: Cha
   if (!w.worstSo) return undefined;
   const mine = (a: ChaseAction) => acts(a, t) && a.ordersAffected.includes(w.worstSo!);
   const assumed = plan.protect.find(mine);
-  if (assumed) return `For ${w.worstSo}: the score already assumes "${lower(assumed.title)}" is done today.`;
+  if (assumed) return `For ${w.worstSo}: the score already assumes "${lowerFirst(assumed.title)}" is done today.`;
   const tried = plan.alternatives.filter(mine).sort((a, b) => b.gainUnits - a.gainUnits)[0];
   if (tried) return `For ${w.worstSo}: ${whyNotInPlan(tried, plan)}`;
   return undefined;

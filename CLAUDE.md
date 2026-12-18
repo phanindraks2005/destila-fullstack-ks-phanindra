@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Status: v1.0, submitted (Phase 6 final). Branch `ui-v2`: the "dark command centre" redesign (presentation only, not merged; docs/UI_V2_REPORT.md).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.0, submitted (Phase 6 final). Branch `ui-v3` (from `ui-v2`): the approved v3 design in docs/design-v3/, part 1 = design system, shell, Overview (presentation only, not merged; docs/UI_V3_REPORT.md).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
@@ -51,8 +51,9 @@ PGlite allows one process: stop the dev server before `npm run backtest`/`score`
 - **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
 - **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
 - **Keyboard:** focus never falls back to the page after an action (D-042). Respect reduced motion (Recharts `isAnimationActive="auto"`).
-- **Two themes (UI v2, D-055):** dark is `:root`, Presentation is `html[data-theme="presentation"]`. Use the semantic tokens (`bg-card`, `bg-raised`, `text-muted-foreground`, `text-good`, `bg-seg-*`, `bg-now`, `text-on-mark`, `text-on-now`), never raw hex in components; check both themes for any new colour pair. Glow only on the score and "today".
-- **Frame and cards (UI v2):** sidebar + top bar in `components/app/header.tsx`; every screen is a 12-column grid of `Card`s (`components/app/card.tsx`, radius by hierarchy: hero 16, card 12, tile 8). The plan bar's numbers are read from the four tiles (`data-testid="kpi"`, `data-units`) in e2e.
+- **Two themes (D-055, v3 tokens D-064):** dark is `:root`, Presentation (light) is `html[data-theme="presentation"]`. All colours are tokens in `app/globals.css` (primitives `--d-*`/`--l-*` → semantic → Tailwind): `bg-background`, `bg-strip`, `bg-raised` (tile), `bg-nav-active`, `border-border` (hairline), `border-input` (control), `text-muted-foreground` (text-2), `text-faint` (text-3), `text-good`, `text-urgent`, `bg-seg-*`. Never raw hex in components; check both themes for any new colour pair. Text in a status colour uses the `text-*` tokens (darker light-theme steps, D-069), never the `seg-*` mark colours.
+- **v3 look (docs/design-v3/DESIGN.md, D-065):** no shadows, glows, gradients or blur; no emoji or text glyphs as icons (lucide, arrows too); lime means only "good / do this" (focus rings are the text colour); panels only where they group, the hero has no card. Archivo (`font-sans`, big numbers `.num-hero`/`.headline-v3`), JetBrains Mono labels (`.mono-label` 12 px, `.mono-label-sm` 11 px); radius 8 controls/tiles, 12 strip, 14 panels.
+- **Overview (v3):** the ring's arcs carry `data-testid="ring-seg"`, `data-seg` and `data-units`; e2e totals read them (a missing arc = 0). The needs-attention rules are pure in `lib/ui/attention.ts` (D-068); the brief text in `lib/ui/brief.ts` (D-070); the trend in `lib/ui/trend.ts` + `lib/server/trend.ts` (D-067).
 - **Buttons are named by what they show** (WCAG 2.5.3): an `aria-label` must repeat the visible text in the order it is shown, then add words ("Received, short: 181 problems, 75 products. Filter the list."). Put `{" "}` between adjacent text spans.
 
 ## Folder map
@@ -65,9 +66,11 @@ app/
   inbox/                    Problems inbox (/inbox[?mode=work&owner&customer&stage&severity&vendor&cause&q])
   how-it-works/             How the score works + back-test + reliability chart
   data-quality/             data_issues by type (/data-quality[?type=])
+  suppliers/                placeholder (supplier scorecards come in UI v3 part 2)
   layout.tsx header in components/app; error.tsx, not-found.tsx (plain messages)
 app/api/
   score/route.ts            GET  ?asOf&month          score tree + views + plan lines
+  score/trend/route.ts      GET  ?asOf&month          the month's score and range as known each day to asOf (cached, pre-warmed)
   plan-line/[id]/route.ts   GET  ?asOf[&month]        one line: parts > POs > suppliers
   chase/route.ts            GET  ?asOf&month&limit    ranked actions
   what-if/route.ts          POST {asOf, month, overrides}
@@ -78,7 +81,8 @@ app/api/
 components/
   app/                      sidebar + top bar (header), card, score-gauge (dial), theme hooks, count-up, plan-bar, status badges, states
   overview/ drill/ actions/ whatif/ method/ inbox/   one folder per screen; drill/ = side panel, parts strip, PO level + timeline;
-                            overview/day-chart = calendar heatmap + bars; actions/staircase; inbox/bars = bars, pipeline, owner cards
+                            overview/ = readiness (ring + calendar + order list), attention-strip, score-trend, do-first,
+                            copy-brief, day-table; actions/staircase; inbox/bars = bars, pipeline, owner cards
   ui/                       shadcn (Base UI) primitives
 instrumentation.ts          pre-warms December's score, plan and back-tests at server start (D-038)
 lib/
@@ -98,18 +102,22 @@ lib/
   data/                     CSV -> clean rows + data_issues (pure); engine-input.ts maps them to EngineData
   db/                       Drizzle schema, client (Postgres or PGlite), engine-data.ts (DB -> EngineData)
   server/                   server-only: engine-cache.ts (data + LRU of prepared scores, plan, back-tests, issues),
-                            http.ts (zod, errors), views.ts (page data + plain error messages), inbox.ts (inbox rows)
+                            http.ts (zod, errors), views.ts (page data, needs-attention input, plain error messages),
+                            inbox.ts (inbox rows), trend.ts (score per day, cached per point)
   inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts,
                             score-action.ts (our plan's top action per person, for My work)
-  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, why-answer, api client, theme-script
+  ui/                       pure UI helpers: format (apportion), copy (glossary), overview (ring segments, headline), attention,
+                            brief, trend, parts, params, why-answer, api client, theme-script
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
 tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
 tests/inbox/ tests/ui/      inbox model (fixtures + real data), cause answers
-e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, screenshots (docs/screenshots/ 01-07 + v2/after, both themes)
+e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, overview-v3, a11y (axe, both themes),
+                            screenshots (docs/screenshots/v3/{dark,presentation}, + 1280 x 800 Overview)
 docker/entrypoint.sh        container start-up: data check -> migrate -> seed -> serve -> "Ready"
 docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
-                            UI_DIRECTION (+ _V2), UI_V2_REPORT, ACCESSIBILITY, screenshots/ (+ v2/before, v2/after/{dark,presentation})
+                            UI_DIRECTION (+ _V2), UI_V2_REPORT, UI_V3_REPORT, ACCESSIBILITY, design-v3/ (approved mocks + DESIGN.md),
+                            screenshots/ (+ v2/before, v2/after/{dark,presentation}, v3/{dark,presentation})
 data/                       take-home CSVs. NOT in git
 ```
