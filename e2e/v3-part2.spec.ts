@@ -50,7 +50,7 @@ test("Ctrl K opens search; arrows and Enter open the PO's drill-down; Esc closes
 
   // Tab stays inside the dialog (focus trap).
   await page.keyboard.press("Tab");
-  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=search-palette]"))).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[data-testid=search-palette]"))).toBe(true);
   await input.focus();
 
   await page.keyboard.press("Enter");
