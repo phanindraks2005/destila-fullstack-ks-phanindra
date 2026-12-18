@@ -68,7 +68,7 @@ README fixes from this: the real timings, a ready-to-copy PGlite `.env` (instead
 
 ## 5. The submission folder
 
-`D:\projects\submission\Destila_FullStack_KSPhanindra_YYYYMMDD\`. The date is a placeholder: rename it to the day you submit.
+`D:\projects\submission\Destila_FullStack_KSPhanindra_20261220\` (submission date 20261220).
 
 | File | Contents |
 |---|---|
@@ -82,7 +82,6 @@ README fixes from this: the real timings, a ready-to-copy PGlite `.env` (instead
 
 ## 6. Still TODO for you
 
-- Rename the submission folder with the date you submit (`YYYYMMDD`).
 - `00_SUBMISSION.txt`: name, email, phone, city, hours spent, GitHub link, video link.
 - `04_AI_USAGE.md`: confirm the AI-written vs edited split; add one "prompt differently" point in your words; check the "first told 9" line matches your chat.
 - `05_ai_transcripts/`: put your Claude and Claude Code exports there.
@@ -94,12 +93,12 @@ README fixes from this: the real timings, a ready-to-copy PGlite `.env` (instead
 ```powershell
 cd D:\projects\destila-app
 git status                       # must be clean; data/ must not appear
-gh repo create destila-fullstack-ks-phanindra --private --source . --remote origin
+gh repo create destila-fullstack-ks-phanindra --public --source . --remote origin
 git push -u origin master
 git push origin v1.0
 ```
 
-Use `--public` instead of `--private` if the reviewers need it without an invitation. Without `gh`: create an empty repo named `destila-fullstack-ks-phanindra` on github.com (no README), then `git remote add origin https://github.com/<your-user>/destila-fullstack-ks-phanindra.git` and the two `git push` lines.
+The repo is public, so reviewers can open it without an invitation (`data/` is in no commit). Without `gh`: create an empty repo named `destila-fullstack-ks-phanindra` on github.com (no README), then `git remote add origin https://github.com/<your-user>/destila-fullstack-ks-phanindra.git` and the two `git push` lines.
 
 ## Decisions in this phase
 
