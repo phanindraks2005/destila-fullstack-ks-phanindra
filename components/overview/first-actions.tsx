@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Initials, UrgencyBadge } from "@/components/actions/bits";
+import { Staircase } from "@/components/actions/staircase";
+import { CardHead } from "@/components/app/card";
 import { actionText, urgencyOf } from "@/lib/ui/copy";
 import { addDays, day, monthName, pct, plural, rupees, signedUnits, units } from "@/lib/ui/format";
 import { href, type View } from "@/lib/ui/params";
@@ -11,9 +13,7 @@ export function FirstActions({ plan, view }: { plan: ChasePlan; view: View }) {
   if (!plan.steps.length)
     return (
       <section aria-labelledby="first">
-        <h2 id="first" className="text-2xl font-semibold tracking-tight">
-          What to do first
-        </h2>
+          <CardHead id="first" title="What to do first" />
         <p className="mt-2 text-base text-muted-foreground">No action left this month would add a unit on time.</p>
       </section>
     );
@@ -21,37 +21,41 @@ export function FirstActions({ plan, view }: { plan: ChasePlan; view: View }) {
   const fifth = plan.steps[n - 1];
   return (
     <section aria-labelledby="first">
-      <h2 id="first" className="text-2xl font-semibold tracking-tight">
-        What to do first
-      </h2>
-      <p className="mt-1 text-xl">
-        Do these {n}: {monthName(plan.month)} goes from <span className="font-semibold">{pct(plan.start.score)}</span> to{" "}
-        <span className="font-semibold">{pct(fifth.cumulativeScore)}</span>.
-      </p>
-      <p className="mt-1 text-base text-muted-foreground">Each gain counts the steps above it as done, so the gains add up.</p>
-      <ol className="mt-4 divide-y divide-border border-y border-border">
-        {plan.steps.slice(0, n).map((s, i) => (
-          <li key={s.target} className="flex items-start gap-4 py-3">
-            <span className="tabular mt-0.5 w-6 shrink-0 text-lg font-semibold text-muted-foreground">{i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold leading-snug">
-                <Link href={`${href("/actions", view)}#step-${i + 1}`} className="underline-offset-4 hover:underline">
-                  {actionText(s)}
-                </Link>
-              </p>
-              <p className="mt-0.5 text-base text-muted-foreground">
-                {s.ownerName}, {s.ownerRole.toLowerCase()}. <span className="tabular font-semibold text-foreground">{signedUnits(s.gainUnits)}</span> units on time after the steps above
-                {Math.round(s.singleGainUnits) !== Math.round(s.gainUnits) && <> (alone: {signedUnits(s.singleGainUnits)})</>}.
-              </p>
-            </div>
-            <UrgencyBadge action={s} asOf={plan.asOf} />
-          </li>
-        ))}
-      </ol>
-      <Link href={href("/actions", view)} className="mt-4 inline-flex items-center gap-1.5 text-base font-semibold text-info underline-offset-4 hover:underline">
-        See the full action plan
-        <ArrowUpRight aria-hidden className="size-4" />
-      </Link>
+      <CardHead id="first" title="What to do first" help="Each gain counts the steps above it as done, so the gains add up.">
+        <Link href={href("/actions", view)} className="inline-flex items-center gap-1.5 text-base font-semibold text-info underline-offset-4 hover:underline">
+          See the full action plan
+          <ArrowUpRight aria-hidden className="size-4" />
+        </Link>
+      </CardHead>
+      <div className="mt-4">
+        <div>
+          <p className="text-xl">
+            Do these {n}: {monthName(plan.month)} goes from <span className="font-semibold">{pct(plan.start.score)}</span> to{" "}
+            <span className="font-semibold">{pct(fifth.cumulativeScore)}</span>.
+          </p>
+          <Staircase plan={plan} highlight={n} upTo={n} height={170} compact />
+        </div>
+        <ol className="mt-2 divide-y divide-border border-t border-border">
+          {plan.steps.slice(0, n).map((s, i) => (
+            <li key={s.target} className="flex items-start gap-3 py-3">
+              <span className="tabular grid size-7 shrink-0 place-items-center rounded-full border border-hairline-strong text-sm font-semibold text-muted-foreground">{i + 1}</span>
+              <Initials name={s.ownerName} />
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-semibold leading-snug">
+                  <Link href={`${href("/actions", view)}#step-${i + 1}`} className="underline-offset-4 hover:underline">
+                    {actionText(s)}
+                  </Link>
+                </p>
+                <p className="mt-0.5 text-base text-muted-foreground">
+                  {s.ownerName}, {s.ownerRole.toLowerCase()}. <span className="tabular font-semibold text-good">{signedUnits(s.gainUnits)}</span> units on time after the steps above
+                  {Math.round(s.singleGainUnits) !== Math.round(s.gainUnits) && <> (alone: {signedUnits(s.singleGainUnits)})</>}.
+                </p>
+              </div>
+              <UrgencyBadge action={s} asOf={plan.asOf} />
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
@@ -71,9 +75,7 @@ export function StartNow({ plan, view }: { plan: ChasePlan; view: View }) {
   const units_ = now.reduce((a, x) => a + x.gainUnits, 0);
   return (
     <section aria-labelledby="start-now">
-      <h2 id="start-now" className="text-2xl font-semibold tracking-tight">
-        What should we start now?
-      </h2>
+      <CardHead id="start-now" title="What should we start now?" />
       <p className="mt-1 text-xl">
         {now.length ? (
           <>

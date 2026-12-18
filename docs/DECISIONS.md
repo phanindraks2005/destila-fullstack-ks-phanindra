@@ -573,3 +573,63 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** That is what a reviewer does. A zip of the working folder could carry the data or a local database by accident; `git archive` cannot, and the whole history was checked to have no `data/` path, `.env` or CSV in any commit.
 - **Alternatives:** Zipping the folder with an exclude list (one missed pattern publishes the data).
 - **Impact:** The README gained the measured timings, a ready-to-copy `.env`, the port overrides for PowerShell and a note that npm's "allow-scripts" warning needs no action.
+
+## D-055 · UI v2: dark by default, a one-click light "Presentation" theme
+
+- **Decision:** The app opens in a dark theme (canvas #0D131A, cards #151C25, raised #1B2430, hairlines #283341) with one signature accent, floor-tape yellow #F5C518, kept for "now": the logo, today, the step the headline names, focus. A **Presentation** button in the top bar switches to a light theme (the v1 palette) for projectors and calls. The choice is saved in `localStorage` (`pr-theme`, inside try/catch: blocked storage just means the choice lasts for the page) and applied by a tiny inline script before the first paint, so there is no dark flash on a projector. `<meta name="theme-color">` follows the theme.
+- **Why:** The brief asks for a control-room look; a dark wall of panels is that. Projectors wash dark UIs out (grey on grey), so the light theme is one click away, not a setting. Dark is not a colour flip: each status colour has a mark step (#2EA86A, #4F93E6, #CF8E2A, #E8505A) and a text step (#4CC488 …) validated on the dark surfaces (dataviz validator: lightness band and normal-vision ΔE pass; deutan amber↔red 7.2 is a WARN, legal because at risk and lost are also hatched). Labels inside coloured marks are canvas-dark, because white on the dark-theme green is 3.0:1.
+- **Alternatives:** Follow the system theme (a presenter's laptop is often dark; the room is not); pure black #000 (harsh halation, cards cannot step up from it); a violet accent (no meaning in a factory).
+- **Impact:** Theme is `html[data-theme="presentation"]`; dark is `:root`. A `presentation:` Tailwind variant and a `dark:` variant (= not presentation) exist for the few places that differ. All contrast pairs are in `docs/ACCESSIBILITY.md` (UI v2).
+
+## D-056 · UI v2: a left sidebar and a sticky top bar replace the top tabs
+
+- **Decision:** A left rail (232 px, icon + label; collapses to 72 px, saved as `pr-sidebar`) lists the six screens. A sticky top bar holds the screen name, the month switch, the as-of date and the theme button. The rail's colour runs the full page height; its contents stay in view (sticky inner column).
+- **Why:** The v1 critique's top issue: tabs and month controls scrolled away, so on a long page the reader lost "which month am I in" (Nielsen recognition 2/4). Screens are now one click away from anywhere, and the month is always visible.
+- **Alternatives:** Keep top tabs but make the header sticky (two rows of chrome, 128 px of the 900 px screen).
+- **Impact:** Below 768 px the rail is always collapsed. The skip link still lands on `#main`.
+
+## D-057 · UI v2: the score as a dial, the likely range as a band inside it
+
+- **Decision:** The overview hero is a 240° dial: the arc fills to the score, split into built on time (green) and expected on time (blue), which add up to it; the likely range (23–27%) is a short thin band just inside the arc; the numeral sits in the middle (count-up, the only glow besides "today"). The four segments are four tiles under it, each with its number, % and a mini bar on a 100% track, so the tiles add up to the plan. "Expected on time" and "At risk" sit inside one dashed "Still to build" bracket (D-044 wording kept).
+- **Why:** v1's hero was a number and a sentence; the range was a phrase in grey. A dial shows "how far along" at a glance and draws the range on the same scale as the score. The first version drew the range as a wide sleeve over the arc with end ticks: at 24.6% it covered the end of the arc and read as a stray block, so it became a thin inner band.
+- **Alternatives:** A full 360° donut (reads as parts of a whole, which the score is not: the rest is three different things); a bullet chart (less recognisable on a projector).
+- **Impact:** The plan bar stays under the sentence (its `role="img"` name is unchanged and still tested); its legend is hidden because the tiles carry the same four numbers. The e2e tests read the tiles' `data-units` instead of the legend; every expected number is unchanged.
+
+## D-058 · UI v2: a month calendar heatmap, with the stacked bars as a toggle
+
+- **Decision:** "Month at a glance" is a Monday-first calendar. Each build day is a tile showing its share expected on time. Days to come are filled on a six-step blue ramp (one hue, light→dark in Presentation, dark→light in dark). Days gone are flat, with a tick, the share built on time in grey and a thin ramp strip at the bottom. Today has the tape ring, a glow and the word "Today". Every tile is a button that opens the day in the drill-down, with a tooltip of the day's numbers. A Calendar / Bars toggle brings back the v1 stacked bars; the day table is under both.
+- **Why:** "Which days are lost, which can still be won" was 1,600 px down the v1 page. The calendar puts the whole month in one card in the first screen. Share (not units) is what the colour encodes, so a small day and a big day compare fairly; units stay in the tooltip and the table.
+- **Alternatives:** Colour each day by its majority status (hides that a day can be 40% at risk and 30% lost); hatching past days (cut the text contrast below 4.5 in the light theme).
+- **Impact:** Ink switches from light to dark on ramp steps 4-5 so every label passes 4.5:1 (table in `docs/ACCESSIBILITY.md`).
+
+## D-059 · UI v2: the inbox stages as a pipeline, owners as cards, calls as supplier cards
+
+- **Decision:** In the Problems inbox, "Where it is stuck" is a horizontal pipeline of the seven stages in process order, each a filter button with its count, products and a bar against the largest stage. "Who holds it up" is a grid of owner cards (initials, role, value held up, problems, bar). In My work, each "Call first" supplier is a card with its POs inside; the first call has the tape border. Customers and severity stay ranked bars. The count-once note sits in a box under the headline.
+- **Why:** Stages are a sequence; v1 drew them as a ranked list (critique P3). Owners and calls are people and phone calls: cards a buyer can work down, not table rows.
+- **Alternatives:** A Sankey of stages (too heavy for seven numbers).
+- **Impact:** Same `data-testid`s, `data-value`/`data-parts` and `aria-pressed` as v1, so the inbox e2e tests run unchanged. Each button's name repeats its visible text in order, then adds words (WCAG 2.5.3); the stage button's name still starts "Received, short:".
+
+## D-060 · UI v2: the action plan's staircase, act-by timeline and step cards
+
+- **Decision:** The action plan hero is the step chart as an area with a soft gradient, the score printed at every step and the headline's step marked in tape ("After 5: 30.9%"). "When to act" is a strip from today to the last needed-by date with each step's number at its act-by date (steps due today stack on the today marker). Each step is a card: number, owner initials, the action, the gain "after the steps above" large and "alone" under it, the urgency chip, act by and needed by. The first steps the headline names have a tape border.
+- **Why:** v1 had the right numbers in a dense table. Cards keep the same reading order and make the owner and the gain scannable.
+- **Impact:** `plan-steps`, `step-gain`, `data-gain="after|alone"`, `#step-n` anchors and the "What's mine" filter are unchanged. The overview's "What to do first" uses the same staircase in a compact form (labels only at today, the named step and the end).
+
+## D-061 · UI v2: drill-down parts strip, PO timeline; what-if before/after dials
+
+- **Decision:** The drill-down sheet gets breadcrumb chips (the current level tinted), a parts strip above the parts table (one tile per part, coloured and labelled by status; the part holding the line back is wider, with a red border and "Holding it back"), and at PO level a timeline: raised → approved → promised → expected, with the expected window as a band, overdue time hatched red, and a tape "Today" marker. What-if shows the before dial (grey) and the after dial side by side with the change counted up between them, and bars for the orders that gain.
+- **Why:** The v1 parts table needed reading to see that most parts are fine; the strip shows it in one look. A PO's story is a sequence of dates; a timeline says "promised 59 days ago, not approved" faster than a list of dates.
+- **Impact:** The table, `po-summary` and every number stay; the timeline is a list underneath for screen readers.
+
+## D-062 · UI v2: cards enter with CSS, numbers and dials with framer-motion
+
+- **Decision:** The staggered card entrance is a CSS animation (`.rise`, 40 ms per card, 260 ms each), not framer-motion. Count-ups and the dial fill use framer-motion. The drill-down sheet keeps Base UI's own transition. All of it is off under reduced motion.
+- **Why:** Most cards are server-rendered; a framer-motion entrance would need them hydrated (or wrapped in client components) before they could appear, so content would wait for JavaScript. A CSS keyframe starts with the HTML.
+- **Alternatives:** framer-motion `staggerChildren` on a client wrapper around every page.
+- **Impact:** No layout shift (transform and opacity only); `forced-colors` turns the glows off.
+
+## D-063 · UI v2: type, cards and radius by hierarchy
+
+- **Decision:** Barlow for text and Barlow Condensed for the big numbers (both kept from v1: drawn for road signs, read from a distance), all numbers tabular. Content is a 12-column grid of cards (`components/app/card.tsx`). Radius follows hierarchy: hero 16 px, cards 12, tiles 8, chips 6, badges 4. Depth is a 1 px top highlight on cards in dark and a float shadow on the sheet and tooltips; plain shadows in Presentation.
+- **Why:** One radius and one shadow on everything is the generic card-kit look the v1 critique warned about; the hierarchy tells a hero from a tile.
+- **Impact:** Nothing important is below 14 px (the calendar's "Today" chip was raised from 12 to 14).

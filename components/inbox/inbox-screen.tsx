@@ -7,9 +7,11 @@ import { scoreTopAction, WHY_THEY_DIFFER, type PlanStepLite } from "@/lib/inbox/
 import { day, plural, rupees, units } from "@/lib/ui/format";
 import { AS_OF_MAX, href } from "@/lib/ui/params";
 import { cn } from "@/lib/utils";
-import { BarList } from "./bars";
+import { BarList, OwnerCards, Pipeline } from "./bars";
+import { Card, CardHead } from "@/components/app/card";
 import { FilterBar } from "./filter-bar";
 import { CallFirst, UrgentList } from "./my-work";
+import { Initials } from "@/components/actions/bits";
 import { SEVERITY, SeverityBadge } from "./severity";
 import { InboxTree, valueText } from "./tree";
 import { useInboxState } from "./use-inbox-state";
@@ -35,7 +37,7 @@ export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { row
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div role="group" aria-label="View" className="flex rounded-md border border-input bg-card p-0.5">
+        <div role="group" aria-label="View" className="flex rounded-[8px] border border-border bg-card p-1">
           {(
             [
               ["overview", "Overview", LayoutList],
@@ -48,7 +50,7 @@ export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { row
               aria-pressed={mode === m}
               onClick={() => s.setMode(m)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-[5px] px-4 py-2 text-base text-muted-foreground transition-colors hover:text-foreground",
+                "inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-base text-muted-foreground transition-colors hover:text-foreground",
                 mode === m && "bg-primary font-semibold text-primary-foreground hover:text-primary-foreground",
               )}
             >
@@ -63,7 +65,11 @@ export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { row
       {mode === "overview" ? (
         <>
           <Headline
-            raw={{ value: t.valueAtRisk, parts: t.parts, orderValue: t.orderValue }}
+            raw={{
+              value: t.valueAtRisk,
+              parts: t.parts,
+              orderValue: t.orderValue,
+            }}
             big={rupees(t.valueAtRisk, true)}
             sentence={
               filtered
@@ -72,20 +78,24 @@ export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { row
             }
           >
             {plural(t.products, "product")} on {plural(t.orders, "order")} for {plural(t.customers, "customer")}; those orders are worth {rupees(t.orderValue)} in all.{" "}
-            {t.critical > 0 && <>{plural(t.critical, "problem")} {t.critical === 1 ? "is" : "are"} critical. </>}
+            {t.critical > 0 && (
+              <>
+                {plural(t.critical, "problem")} {t.critical === 1 ? "is" : "are"} critical.{" "}
+              </>
+            )}
             {t.unknownProducts > 0 && <UnknownNote rows={shown} />}
           </Headline>
           <CountOnceNote naive={naive} t={t} />
           <OverviewBands rows={rows} s={s} roles={roles} />
-          <section aria-labelledby="list" className="mt-12 border-t border-border pt-8">
-            <h2 id="list" className="mb-4 text-2xl font-semibold tracking-tight">
+          <Card as="section" i={6} aria-labelledby="list" className="mt-5">
+            <h2 id="list" className="mb-4 text-xl font-semibold tracking-tight">
               The problems, by customer
             </h2>
             <FilterBar rows={rows} filters={filters} facets={ALL_FACETS} onSetFacet={s.setFacet} onToggle={s.toggle} onQuery={s.setQuery} onClearAll={s.clearAll} shown={shown.length} />
             <div className="mt-4">
               <InboxTree rows={shown} />
             </div>
-          </section>
+          </Card>
         </>
       ) : (
         <MyWork rows={rows} shown={shown} owner={owner} s={s} roles={roles} planSteps={planSteps} />
@@ -96,14 +106,8 @@ export function InboxScreen({ rows, roles, exportDate, planSteps = null }: { row
 
 function Headline({ big, sentence, children, raw }: { big: string; sentence: string; children: React.ReactNode; raw?: { value: number; parts: number; orderValue: number } }) {
   return (
-    <section aria-labelledby="inbox-head" className="mt-8 grid grid-cols-1 items-end gap-x-12 gap-y-4 border-b border-border pb-8 lg:grid-cols-[auto_1fr]">
-      <p
-        className="font-display text-[7.5rem] font-semibold leading-[0.85] tracking-tight"
-        data-testid="inbox-big"
-        data-value={raw?.value}
-        data-parts={raw?.parts}
-        data-order-value={raw?.orderValue}
-      >
+    <Card as="section" hero i={0} aria-labelledby="inbox-head" className="mt-5 grid grid-cols-1 items-end gap-x-12 gap-y-4 lg:grid-cols-[auto_1fr]">
+      <p className="glow-score tabular font-display text-[6.5rem] font-semibold leading-[0.85] tracking-tight" data-testid="inbox-big" data-value={raw?.value} data-parts={raw?.parts} data-order-value={raw?.orderValue}>
         {big}
       </p>
       <div className="max-w-[46rem] pb-2">
@@ -114,7 +118,7 @@ function Headline({ big, sentence, children, raw }: { big: string; sentence: str
           {children}
         </p>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -122,11 +126,11 @@ function Headline({ big, sentence, children, raw }: { big: string; sentence: str
 function CountOnceNote({ naive, t }: { naive: { valueAtRisk: number; orderValue: number }; t: ReturnType<typeof totals> }) {
   if (!t.parts) return null;
   return (
-    <p className="mt-4 flex max-w-[60rem] gap-2 text-base text-muted-foreground" data-testid="count-once-note">
-      <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+    <p className="mt-4 flex gap-2 rounded-[8px] border border-border bg-raised/60 px-4 py-3 text-base text-muted-foreground" data-testid="count-once-note">
+      <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-info" />
       <span>
-        Counted once per product and once per order. The export repeats each product&rsquo;s value on every one of its part rows, and each order&rsquo;s value on every row
-        of the order: adding up the rows would say {rupees(naive.valueAtRisk)} at risk and {rupees(naive.orderValue)} of orders.
+        Counted once per product and once per order. The export repeats each product&rsquo;s value on every one of its part rows, and each order&rsquo;s value on every row of the order: adding up the rows would say{" "}
+        {rupees(naive.valueAtRisk)} at risk and {rupees(naive.orderValue)} of orders.
       </span>
     </p>
   );
@@ -176,15 +180,31 @@ function OverviewBands({ rows, s, roles }: { rows: InboxRow[]; s: State; roles: 
   const stages = facetCounts(rows, f, "stage");
   const sev = facetCounts(rows, f, "severity");
   return (
-    <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-10 xl:grid-cols-2">
-      <Band id="by-customer" title="Who is waiting" help="Value at risk per customer. A product has one customer, so these add up to the total.">
+    <div className="mt-5 grid grid-cols-12 gap-4 xl:gap-5">
+      <Band i={1} className="col-span-12" id="by-stage" title="Where it is stuck" help="Problems per stage, in the order a part moves through them. They add up to the total.">
+        <Pipeline
+          testId="bars-stage"
+          onToggle={(k) => s.toggle("stage", k)}
+          items={stages.map((c) => ({
+            key: c.key,
+            label: c.key,
+            tail: "Filter the list.",
+            measure: c.parts,
+            value: units(c.parts),
+            detail: `${c.parts === 1 ? "problem" : "problems"}, ${plural(c.products, "product")}`,
+            selected: c.selected,
+            raw: { value: c.valueAtRisk, parts: c.parts },
+          }))}
+        />
+      </Band>
+      <Band i={2} className="col-span-12 xl:col-span-7" id="by-customer" title="Who is waiting" help="Value at risk per customer. A product has one customer, so these add up to the total.">
         <BarList
           testId="bars-customer"
           onToggle={(k) => s.toggle("customer", k)}
           items={customers.map((c) => ({
             key: c.key,
             label: c.key,
-            name: `${c.key}: ${valueText(c)} at risk, ${plural(c.parts, "problem")}. Filter the list.`,
+            tail: "That is the value at risk for this customer. Filter the list.",
             measure: c.valueAtRisk,
             value: barValue(c),
             detail: withUnknown(plural(c.parts, "problem"), c),
@@ -193,52 +213,16 @@ function OverviewBands({ rows, s, roles }: { rows: InboxRow[]; s: State; roles: 
           }))}
         />
       </Band>
-      <Band id="by-owner" title="Who holds it up" help="Value of the products each person's problems hold up. A product waiting on two people counts for both, so these add up to more than the total.">
-        <BarList
-          testId="bars-owner"
-          onToggle={(k) => s.toggle("owner", k)}
-          items={owners.map((o) => ({
-            key: o.key,
-            label: (
-              <>
-                {o.key}
-                {roles[o.key] && <span className="block text-sm text-muted-foreground">{roles[o.key]}</span>}
-              </>
-            ),
-            name: `${o.key}: ${plural(o.parts, "problem")}, holding up ${valueText(o)}. Filter the list.`,
-            measure: o.valueAtRisk,
-            value: barValue(o),
-            detail: withUnknown(plural(o.parts, "problem"), o),
-            selected: o.selected,
-            raw: { value: o.valueAtRisk, parts: o.parts },
-          }))}
-        />
-      </Band>
-      <Band id="by-stage" title="Where it is stuck" help="Problems per stage, in the order a part moves through them. They add up to the total.">
-        <BarList
-          testId="bars-stage"
-          onToggle={(k) => s.toggle("stage", k)}
-          items={stages.map((c) => ({
-            key: c.key,
-            label: c.key,
-            name: `${c.key}: ${plural(c.parts, "problem")}. Filter the list.`,
-            measure: c.parts,
-            value: units(c.parts),
-            detail: plural(c.products, "product"),
-            selected: c.selected,
-            raw: { value: c.valueAtRisk, parts: c.parts },
-          }))}
-        />
-      </Band>
-      <Band id="by-severity" title="How urgent" help="The company's own severity. Every part of a product has the same severity, so values add up to the total.">
+      <Band i={3} className="col-span-12 xl:col-span-5" id="by-severity" title="How urgent" help="The company's own severity. Every part of a product has the same severity, so values add up to the total.">
         <SeverityStrip counts={sev} />
         <BarList
           testId="bars-severity"
+          compact
           onToggle={(k) => s.toggle("severity", k)}
           items={sev.map((c) => ({
             key: c.key,
             label: <SeverityBadge severity={c.key as Severity} />,
-            name: `${c.key}: ${plural(c.parts, "problem")}, ${valueText(c)}. ${SEVERITY[c.key as Severity].help} Filter the list.`,
+            tail: `${SEVERITY[c.key as Severity].help} Filter the list.`,
             measure: c.parts,
             value: plural(c.parts, "problem"),
             detail: withUnknown(barValue(c), c),
@@ -248,24 +232,43 @@ function OverviewBands({ rows, s, roles }: { rows: InboxRow[]; s: State; roles: 
           }))}
         />
       </Band>
+      <Band
+        i={4}
+        className="col-span-12"
+        id="by-owner"
+        title="Who holds it up"
+        help="Value of the products each person's problems hold up. A product waiting on two people counts for both, so these add up to more than the total."
+      >
+        <OwnerCards
+          testId="bars-owner"
+          onToggle={(k) => s.toggle("owner", k)}
+          items={owners.map((o) => ({
+            key: o.key,
+            label: o.key,
+            sub: roles[o.key],
+            tail: "That is the value of the products this person's problems hold up. Filter the list.",
+            measure: o.valueAtRisk,
+            value: barValue(o),
+            detail: withUnknown(plural(o.parts, "problem"), o),
+            selected: o.selected,
+            raw: { value: o.valueAtRisk, parts: o.parts },
+          }))}
+        />
+      </Band>
     </div>
   );
 }
 
 /** Bar values: rupees only; "value unknown" products are named on the line below (withUnknown). */
 const barValue = (c: { valueAtRisk: number; unknownProducts: number; products: number }) => (c.unknownProducts === c.products && c.products > 0 ? "value unknown" : rupees(c.valueAtRisk));
-const withUnknown = (text: string, c: { unknownProducts: number; products: number }) =>
-  c.unknownProducts && c.unknownProducts < c.products ? `${text}, ${c.unknownProducts} value unknown` : text;
+const withUnknown = (text: string, c: { unknownProducts: number; products: number }) => (c.unknownProducts && c.unknownProducts < c.products ? `${text}, ${c.unknownProducts} value unknown` : text);
 
-function Band({ id, title, help, children }: { id: string; title: string; help: string; children: React.ReactNode }) {
+function Band({ id, title, help, children, className, i }: { id: string; title: string; help: string; children: React.ReactNode; className?: string; i: number }) {
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="text-2xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      <p className="mt-1 mb-3 text-base text-muted-foreground">{help}</p>
+    <Card as="section" i={i} aria-labelledby={id} className={className}>
+      <CardHead id={id} title={title} help={help} className="mb-4" />
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -274,11 +277,7 @@ function SeverityStrip({ counts }: { counts: ReturnType<typeof facetCounts> }) {
   const total = counts.reduce((a, c) => a + c.parts, 0) || 1;
   const by = Object.fromEntries(counts.map((c) => [c.key, c.parts]));
   return (
-    <div
-      role="img"
-      aria-label={`Severity split of ${units(total)} problems: ${SEVERITIES.map((k) => `${k.toLowerCase()} ${units(by[k] ?? 0)}`).join(", ")}.`}
-      className="mb-3 flex h-7 w-full gap-[2px]"
-    >
+    <div role="img" aria-label={`Severity split of ${units(total)} problems: ${SEVERITIES.map((k) => `${k.toLowerCase()} ${units(by[k] ?? 0)}`).join(", ")}.`} className="mb-3 flex h-7 w-full gap-[2px]">
       {SEVERITIES.filter((k) => (by[k] ?? 0) > 0).map((k) => (
         <div key={k} className={cn("flex h-full items-center overflow-hidden rounded-[4px] px-2 text-sm font-semibold", SEVERITY[k].bar)} style={{ width: `${((by[k] ?? 0) / total) * 100}%` }}>
           {(by[k] ?? 0) / total >= 0.08 && <span className="tabular rounded-[3px] bg-card px-1 text-foreground">{Math.round(((by[k] ?? 0) / total) * 100)}%</span>}
@@ -298,7 +297,7 @@ function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[];
   const calls = owner ? callFirst(shown) : [];
   return (
     <>
-      <section aria-labelledby="whose" className="mt-8">
+      <Card as="section" i={0} aria-labelledby="whose" className="mt-5">
         <h2 id="whose" className="text-lg font-semibold">
           Whose work?
         </h2>
@@ -310,28 +309,35 @@ function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[];
               aria-pressed={owner === o.key}
               onClick={() => s.setOwner(owner === o.key ? null : o.key)}
               className={cn(
-                "rounded-[8px] border px-4 py-2 text-left text-base transition-colors",
-                owner === o.key ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-muted",
+                "flex items-center gap-3 rounded-[8px] border px-3 py-2 text-left text-base transition-colors",
+                owner === o.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-raised/60 hover:border-hairline-strong hover:bg-raised",
               )}
             >
-              <span className="font-semibold">{o.key}</span>
-              <span className={cn("block text-sm", owner === o.key ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                {roles[o.key] ? `${roles[o.key]}, ` : ""}
-                {plural(o.parts, "problem")}
+              <Initials name={o.key} />
+              <span>
+                <span className="font-semibold">{o.key}</span>
+                <span className={cn("block text-sm", owner === o.key ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                  {roles[o.key] ? `${roles[o.key]}, ` : ""}
+                  {plural(o.parts, "problem")}
+                </span>
               </span>
             </button>
           ))}
         </div>
-      </section>
+      </Card>
 
       {!owner ? (
-        <p className="mt-10 max-w-2xl rounded-[10px] border border-dashed border-border p-6 text-lg text-muted-foreground">
+        <p className="mt-5 max-w-2xl rounded-xl border border-dashed border-hairline-strong p-6 text-lg text-muted-foreground">
           Pick a person above to see their problems, most urgent first, and which supplier to call first.
         </p>
       ) : (
         <>
           <Headline
-            raw={{ value: t.valueAtRisk, parts: t.parts, orderValue: t.orderValue }}
+            raw={{
+              value: t.valueAtRisk,
+              parts: t.parts,
+              orderValue: t.orderValue,
+            }}
             big={t.parts ? valueText(t).replace(" crore", " cr") : "₹0"}
             sentence={
               t.parts
@@ -347,9 +353,11 @@ function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[];
             )}
           </Headline>
           {planSteps && <ScoreAction steps={planSteps} owner={owner} callFirstVendor={calls[0]?.vendor ?? null} />}
-          <div className="mt-10 space-y-12">
-            <CallFirst rows={shown} />
-            <section aria-labelledby="mine-filters">
+          <div className="mt-5 space-y-5">
+            <Card i={2}>
+              <CallFirst rows={shown} />
+            </Card>
+            <Card as="section" i={3} aria-labelledby="mine-filters">
               <h2 id="mine-filters" className="sr-only">
                 Filters
               </h2>
@@ -366,7 +374,7 @@ function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[];
               <div className="mt-6">
                 <UrgentList rows={shown} />
               </div>
-            </section>
+            </Card>
           </div>
         </>
       )}
@@ -383,13 +391,12 @@ function ScoreAction({ steps, owner, callFirstVendor }: { steps: PlanStepLite[];
   const top = scoreTopAction(steps, owner, callFirstVendor);
   const planHref = (n?: number) => `${href("/actions", { month: "2026-12", asOf: AS_OF_MAX })}${n ? `#step-${n}` : ""}`;
   return (
-    <div className="mt-6 flex max-w-4xl gap-3 rounded-[10px] border border-border bg-card p-4 text-base" data-testid="score-action">
+    <div className="panel mt-5 flex gap-3 rounded-xl p-5 text-base" data-testid="score-action">
       <Target aria-hidden className="mt-0.5 size-5 shrink-0 text-info" />
       <div>
         {top ? (
           <p>
-            <span className="font-semibold">Our December score&rsquo;s top action for {owner}:</span> {top.step.text}.{" "}
-            {top.step.n > 1 ? `As step ${top.step.n} of the plan, it adds ` : "It adds "}
+            <span className="font-semibold">Our December score&rsquo;s top action for {owner}:</span> {top.step.text}. {top.step.n > 1 ? `As step ${top.step.n} of the plan, it adds ` : "It adds "}
             <span className="tabular font-semibold" data-testid="score-action-gain" data-units={top.step.gainUnits}>
               +{units(top.step.gainUnits)} units on time
             </span>
@@ -401,8 +408,10 @@ function ScoreAction({ steps, owner, callFirstVendor }: { steps: PlanStepLite[];
           </p>
         ) : (
           <p>
-            <span className="font-semibold">None of the {steps.length} steps in our December action plan is for {owner}.</span> Those steps are the
-            actions that add the most units on time this month.{" "}
+            <span className="font-semibold">
+              None of the {steps.length} steps in our December action plan is for {owner}.
+            </span>{" "}
+            Those steps are the actions that add the most units on time this month.{" "}
             <a href={planHref()} className="inline-flex items-center gap-1 font-semibold text-info underline-offset-4 hover:underline">
               See the action plan
               <ArrowRight aria-hidden className="size-4" />

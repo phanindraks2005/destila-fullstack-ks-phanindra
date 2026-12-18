@@ -31,8 +31,10 @@ for (const month of ["2026-12", "2026-11", "2027-01"]) {
     expect(m, label).not.toBeNull();
     expect([m![1], m![2], m![3], m![4], m![5]].map(num)).toEqual([total.planned, total.built, total.expected, total.atRisk, total.lost]);
 
-    const legend = page.getByRole("list", { name: "What the bar shows" }).first().getByRole("listitem");
-    const legendValues = (await legend.allTextContents()).map((t) => num(t.match(/[\d,]+\s*$/)?.[0]));
+    // UI v2: the four tiles under the headline replace the bar's legend.
+    const tiles = page.getByTestId("kpi");
+    await expect(tiles).toHaveCount(4);
+    const legendValues = (await Promise.all((await tiles.all()).map((t) => t.getAttribute("data-units")))).map((t) => num(t ?? undefined));
     expect(legendValues).toEqual([total.built, total.expected, total.atRisk, total.lost]);
 
     // And the headline's "about X of Y planned units" (the number in words for screen readers).

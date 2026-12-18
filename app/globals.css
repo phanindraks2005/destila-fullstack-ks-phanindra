@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark is the default theme; "Presentation" (light) is html[data-theme=presentation] (UI v2, D-055). */
+@custom-variant dark (&:where(html:not([data-theme="presentation"]), html:not([data-theme="presentation"]) *));
+@custom-variant presentation (&:where(html[data-theme="presentation"], html[data-theme="presentation"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -10,6 +12,18 @@
   --font-sans: var(--font-barlow);
   --font-display: var(--font-barlow-condensed);
   --font-heading: var(--font-barlow);
+  --color-raised: var(--raised);
+  --color-rail: var(--rail);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-on-mark: var(--on-mark);
+  --color-now-ink: var(--now-ink);
+  --color-on-now: var(--on-now);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-heat-5: var(--heat-5);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-info: var(--info);
@@ -64,91 +78,217 @@
 }
 
 /*
- * Tokens: primitive -> semantic -> component (docs/UI_DIRECTION.md).
- * Primitives are raw values and are used only here. Components use semantic tokens.
- * Contrast on paper: graphite 15.6:1, steel 6.4:1, status text colours >= 5:1.
+ * Tokens: primitive -> semantic -> component (docs/UI_DIRECTION_V2.md, ui-ux-pro-max:design-system).
+ * Primitives are raw values and are used only here. Components use semantic tokens only.
+ * Dark ("control room") is the default; html[data-theme="presentation"] is the light theme for
+ * projectors and calls (the v1 palette, unchanged). Every pair is in docs/ACCESSIBILITY.md.
  */
 :root {
-  /* primitive */
-  --p-paper: #f7f8f6;
-  --p-white: #ffffff;
-  --p-graphite: #1f2933;
-  --p-steel: #52606d;
-  --p-steel-light: #7b8794;
-  --p-rule: #d9dee3;
-  --p-rule-soft: #e9ecef;
+  /* primitive: dark */
+  --d-canvas: #0d131a;
+  --d-rail: #10171f;
+  --d-panel: #151c25;
+  --d-raised: #1b2430;
+  --d-raised-2: #222d3a;
+  --d-hairline: #283341;
+  --d-hairline-strong: #36424f;
+  --d-ink: #e6ecf2;
+  --d-steel: #9ba9b7;
+  --d-edge: #66768a; /* 3.7:1 on panel (WCAG 1.4.11) */
+  --d-green: #2ea86a;
+  --d-green-text: #4cc488;
+  --d-green-soft: #17322a;
+  --d-blue: #4f93e6;
+  --d-blue-text: #7db2f2;
+  --d-blue-soft: #18283d;
+  --d-amber: #cf8e2a;
+  --d-amber-text: #e8ac4e;
+  --d-amber-soft: #33291a;
+  --d-red: #e8505a;
+  --d-red-text: #f27a82;
+  --d-red-soft: #3a1e24;
+  /* primitive: presentation (light) = the v1 palette */
+  --l-paper: #f7f8f6;
+  --l-white: #ffffff;
+  --l-graphite: #1f2933;
+  --l-steel: #52606d;
+  --l-steel-light: #7b8794;
+  --l-rule: #d9dee3;
+  --l-rule-soft: #e9ecef;
+  --l-green: #1e7b4f;
+  --l-green-soft: #e3f1ea;
+  --l-blue: #2563a8;
+  --l-blue-soft: #e4edf7;
+  --l-amber: #b7791f;
+  --l-amber-text: #8a5a0b;
+  --l-amber-soft: #fbf0dc;
+  --l-red: #b42318;
+  --l-red-soft: #fbe7e5;
+  /* primitive: shared */
   --p-tape: #f5c518;
-  --p-tape-soft: #fdf3c4;
-  --p-green: #1e7b4f;
-  --p-green-soft: #e3f1ea;
-  --p-blue: #2563a8;
-  --p-blue-soft: #e4edf7;
-  --p-amber: #b7791f;
-  --p-amber-text: #8a5a0b;
-  --p-amber-soft: #fbf0dc;
-  --p-red: #b42318;
-  --p-red-soft: #fbe7e5;
+  --p-tape-soft-dark: #2e2a14;
+  --p-tape-soft-light: #fdf3c4;
 
-  /* semantic (shadcn names) */
-  --background: var(--p-paper);
-  --foreground: var(--p-graphite);
-  --card: var(--p-white);
-  --card-foreground: var(--p-graphite);
-  --popover: var(--p-white);
-  --popover-foreground: var(--p-graphite);
-  --primary: var(--p-graphite);
-  --primary-foreground: var(--p-white);
-  --secondary: var(--p-rule-soft);
-  --secondary-foreground: var(--p-graphite);
-  --muted: var(--p-rule-soft);
-  --muted-foreground: var(--p-steel);
-  --accent: var(--p-rule-soft);
-  --accent-foreground: var(--p-graphite);
-  --destructive: var(--p-red);
-  --border: var(--p-rule);
-  --input: var(--p-steel-light); /* 3.7:1 on card, 3.4:1 on paper (WCAG 1.4.11) */
-  --ring: var(--p-blue);
-  --radius: 0.625rem;
+  /* semantic (shadcn names): dark */
+  --background: var(--d-canvas);
+  --foreground: var(--d-ink);
+  --rail: var(--d-rail);
+  --card: var(--d-panel);
+  --card-foreground: var(--d-ink);
+  --raised: var(--d-raised);
+  --popover: var(--d-raised);
+  --popover-foreground: var(--d-ink);
+  --primary: var(--d-ink);
+  --primary-foreground: var(--d-canvas);
+  --secondary: var(--d-raised);
+  --secondary-foreground: var(--d-ink);
+  --muted: var(--d-raised);
+  --muted-foreground: var(--d-steel);
+  --accent: var(--d-raised-2);
+  --accent-foreground: var(--d-ink);
+  --destructive: var(--d-red-text);
+  --border: var(--d-hairline);
+  --hairline-strong: var(--d-hairline-strong);
+  --input: var(--d-edge);
+  --ring: var(--p-tape); /* 11.5:1 on canvas */
+  --radius: 0.75rem;
 
-  /* semantic: status (always with an icon and a word) */
-  --good: var(--p-green);
-  --good-soft: var(--p-green-soft);
-  --info: var(--p-blue);
-  --info-soft: var(--p-blue-soft);
-  --warn: var(--p-amber-text);
-  --warn-soft: var(--p-amber-soft);
-  --bad: var(--p-red);
-  --bad-soft: var(--p-red-soft);
+  /* semantic: status (always with an icon and a word). good/info/warn/bad are text-safe. */
+  --good: var(--d-green-text);
+  --good-soft: var(--d-green-soft);
+  --info: var(--d-blue-text);
+  --info-soft: var(--d-blue-soft);
+  --warn: var(--d-amber-text);
+  --warn-soft: var(--d-amber-soft);
+  --bad: var(--d-red-text);
+  --bad-soft: var(--d-red-soft);
   --now: var(--p-tape);
-  --now-soft: var(--p-tape-soft);
+  --now-soft: var(--p-tape-soft-dark);
+  --on-now: var(--d-canvas); /* text on floor tape, both themes: 11.5:1 */
+  --now-ink: var(--p-tape); /* tape-coloured text on dark: 8.8:1 on its soft fill */
+  --on-mark: var(--d-canvas); /* labels inside coloured marks: 5.1-6.7:1 (white is 3.0:1 on the dark green) */
 
-  /* component: charts (validated with the dataviz palette script, all checks pass) */
-  --seg-built: var(--p-green);
-  --seg-expected: var(--p-blue);
-  --seg-risk: var(--p-amber);
-  --seg-lost: var(--p-red);
-  --seg-planned: var(--p-rule);
-  --chart-grid: var(--p-rule-soft);
-  --chart-axis: var(--p-steel);
-  --chart-1: var(--p-blue);
-  --chart-2: var(--p-green);
-  --chart-3: var(--p-amber);
-  --chart-4: var(--p-red);
-  --chart-5: var(--p-steel);
+  /* component: charts (dataviz validator, dark mode, all checks pass; amber/red CVD 7.2 with hatches) */
+  --seg-built: var(--d-green);
+  --seg-expected: var(--d-blue);
+  --seg-risk: var(--d-amber);
+  --seg-lost: var(--d-red);
+  --seg-planned: var(--d-hairline);
+  --hatch-mix: var(--d-panel);
+  --chart-grid: var(--d-hairline);
+  --chart-axis: var(--d-steel);
+  --chart-1: var(--d-blue);
+  --chart-2: var(--d-green);
+  --chart-3: var(--d-amber);
+  --chart-4: var(--d-red);
+  --chart-5: var(--d-steel);
+  /* on-time share, one hue, dark to bright; --heat-ink-n is the text on step n (>= 5.7:1) */
+  --heat-0: #1b2735;
+  --heat-1: #1d3350;
+  --heat-2: #234670;
+  --heat-3: #2c5c93;
+  --heat-4: #5a97de;
+  --heat-5: #8bbbf0;
+  --heat-ink-lo: var(--d-ink);
+  --heat-ink-hi: var(--d-canvas);
 
-  --sidebar: var(--p-white);
-  --sidebar-foreground: var(--p-graphite);
-  --sidebar-primary: var(--p-graphite);
-  --sidebar-primary-foreground: var(--p-white);
-  --sidebar-accent: var(--p-rule-soft);
-  --sidebar-accent-foreground: var(--p-graphite);
-  --sidebar-border: var(--p-rule);
-  --sidebar-ring: var(--p-blue);
+  /* component: depth (Linear: surface steps + hairlines; Stripe: tinted shadow only on floating things) */
+  --card-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
+  --shadow-float: 0 16px 48px rgb(2 8 20 / 55%), 0 2px 8px rgb(2 8 20 / 40%);
+  --glow-score: 0 0 36px rgb(245 197 24 / 22%);
+  --glow-now: 0 0 0 4px rgb(245 197 24 / 16%);
+  --scrim: rgb(4 8 14 / 62%);
+
+  --sidebar: var(--d-rail);
+  --sidebar-foreground: var(--d-ink);
+  --sidebar-primary: var(--p-tape);
+  --sidebar-primary-foreground: var(--d-canvas);
+  --sidebar-accent: var(--d-raised);
+  --sidebar-accent-foreground: var(--d-ink);
+  --sidebar-border: var(--d-hairline);
+  --sidebar-ring: var(--p-tape);
+  color-scheme: dark;
+}
+
+html[data-theme="presentation"] {
+  --background: var(--l-paper);
+  --foreground: var(--l-graphite);
+  --rail: var(--l-white);
+  --card: var(--l-white);
+  --card-foreground: var(--l-graphite);
+  --raised: var(--l-paper);
+  --popover: var(--l-white);
+  --popover-foreground: var(--l-graphite);
+  --primary: var(--l-graphite);
+  --primary-foreground: var(--l-white);
+  --secondary: var(--l-rule-soft);
+  --secondary-foreground: var(--l-graphite);
+  --muted: var(--l-rule-soft);
+  --muted-foreground: var(--l-steel);
+  --accent: var(--l-rule-soft);
+  --accent-foreground: var(--l-graphite);
+  --destructive: var(--l-red);
+  --border: var(--l-rule);
+  --hairline-strong: var(--l-steel-light);
+  --input: var(--l-steel-light); /* 3.7:1 on card, 3.4:1 on paper */
+  --ring: var(--l-blue); /* tape yellow is 1.6:1 on white */
+
+  --good: var(--l-green);
+  --good-soft: var(--l-green-soft);
+  --info: var(--l-blue);
+  --info-soft: var(--l-blue-soft);
+  --warn: var(--l-amber-text);
+  --warn-soft: var(--l-amber-soft);
+  --bad: var(--l-red);
+  --bad-soft: var(--l-red-soft);
+  --now: var(--p-tape);
+  --now-soft: var(--p-tape-soft-light);
+  --now-ink: var(--l-graphite);
+  --on-mark: var(--l-white);
+
+  --seg-built: var(--l-green);
+  --seg-expected: var(--l-blue);
+  --seg-risk: var(--l-amber);
+  --seg-lost: var(--l-red);
+  --seg-planned: var(--l-rule);
+  --hatch-mix: var(--l-white);
+  --chart-grid: var(--l-rule-soft);
+  --chart-axis: var(--l-steel);
+  --chart-1: var(--l-blue);
+  --chart-2: var(--l-green);
+  --chart-3: var(--l-amber);
+  --chart-4: var(--l-red);
+  --chart-5: var(--l-steel);
+  --heat-0: #eef3f9;
+  --heat-1: #d6e3f3;
+  --heat-2: #b3cbea;
+  --heat-3: #86a9d8;
+  --heat-4: #3d72b5;
+  --heat-5: #1f538f;
+  --heat-ink-lo: var(--l-graphite);
+  --heat-ink-hi: var(--l-white);
+
+  /* A washed-out projector shows only flat contrast: no glow, plain shadows. */
+  --card-highlight: none;
+  --shadow-float: 0 12px 32px rgb(31 41 51 / 16%);
+  --glow-score: none;
+  --glow-now: none;
+  --scrim: rgb(31 41 51 / 28%);
+
+  --sidebar: var(--l-white);
+  --sidebar-foreground: var(--l-graphite);
+  --sidebar-primary: var(--l-graphite);
+  --sidebar-primary-foreground: var(--l-white);
+  --sidebar-accent: var(--l-rule-soft);
+  --sidebar-accent-foreground: var(--l-graphite);
+  --sidebar-border: var(--l-rule);
+  --sidebar-ring: var(--l-blue);
+  color-scheme: light;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -157,13 +297,13 @@
     @apply font-sans;
     font-size: 16px;
   }
-  /* Every number in a column lines up; big standalone numbers keep proportional figures. */
+  /* Every number lines up, the hero included, so a count-up never jitters. */
   .tabular {
     font-variant-numeric: tabular-nums;
   }
   ::selection {
-    background: var(--now-soft);
-    color: var(--foreground);
+    background: var(--now);
+    color: var(--l-graphite);
   }
   :focus-visible {
     outline: 3px solid var(--ring);
@@ -179,10 +319,52 @@
   }
 }
 
+/* A card: one surface step up from the canvas, a hairline, and (dark only) a 1px top highlight. */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-highlight);
+}
+.float {
+  box-shadow: var(--shadow-float);
+}
+.glow-score {
+  text-shadow: var(--glow-score);
+}
+@media (forced-colors: active) {
+  .glow-score {
+    text-shadow: none;
+  }
+}
+
 /* Diagonal hatch for "at risk" and "already lost" parts, so colour is never the only signal. */
 .hatch-risk {
-  background-image: repeating-linear-gradient(135deg, var(--seg-risk) 0 3px, color-mix(in oklab, var(--seg-risk) 55%, white) 3px 7px);
+  background-image: repeating-linear-gradient(135deg, var(--seg-risk) 0 3px, color-mix(in oklab, var(--seg-risk) 55%, var(--hatch-mix)) 3px 7px);
 }
 .hatch-lost {
-  background-image: repeating-linear-gradient(45deg, var(--seg-lost) 0 3px, color-mix(in oklab, var(--seg-lost) 55%, white) 3px 7px);
+  background-image: repeating-linear-gradient(45deg, var(--seg-lost) 0 3px, color-mix(in oklab, var(--seg-lost) 55%, var(--hatch-mix)) 3px 7px);
+}
+
+/*
+ * The one orchestrated entrance per screen: cards rise in a 40 ms stagger (--i is the card's
+ * place). CSS, not JS, so content never waits for hydration to be seen. Off with reduced motion.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
 }

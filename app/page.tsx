@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { History } from "lucide-react";
+import { Card } from "@/components/app/card";
 import { ErrorState, PageSkeleton } from "@/components/app/states";
 import { DrillPanel } from "@/components/drill/drill-panel";
 import { DayChart } from "@/components/overview/day-chart";
@@ -32,8 +33,10 @@ async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
   const o = buildOverview(res.data);
   const draft = o.planStatus === "draft";
 
+  const month = <DayChart days={o.days} asOf={o.asOf} total={o.total} month={o.month} />;
+
   return (
-    <>
+    <div className="grid grid-cols-12 gap-4 xl:gap-5">
       <Headline
         o={o}
         actual={
@@ -44,33 +47,42 @@ async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
       />
 
       {o.monthOver ? (
-        <PastMonthNote o={o} view={view} />
+        <>
+          <Card i={5} className="col-span-12 xl:col-span-5">
+            <PastMonthNote o={o} view={view} />
+          </Card>
+          <Card i={6} className="col-span-12 xl:col-span-7">
+            {month}
+          </Card>
+        </>
       ) : (
-        <div className={draft ? "mt-12 grid grid-cols-1 gap-12 xl:grid-cols-[7fr_5fr]" : "mt-12 grid grid-cols-1 gap-12 xl:grid-cols-[6fr_5fr]"}>
-          {draft ? (
-            <>
-              <Suspense fallback={<ActionsSkeleton />}>
-                <Actions view={view} draft />
-              </Suspense>
-              <Why o={o} view={view} />
-            </>
-          ) : (
-            <>
-              <Why o={o} view={view} />
-              <Suspense fallback={<ActionsSkeleton />}>
-                <Actions view={view} />
-              </Suspense>
-            </>
-          )}
-        </div>
+        <>
+          {/* Left: the month and what to do; right: why it is low. Two columns of about equal height. */}
+          <div className="col-span-12 flex min-w-0 flex-col gap-4 xl:col-span-7 xl:gap-5">
+            {draft && (
+              <Card i={5}>
+                <Suspense fallback={<ActionsSkeleton />}>
+                  <Actions view={view} draft />
+                </Suspense>
+              </Card>
+            )}
+            <Card i={draft ? 6 : 5}>{month}</Card>
+            {!draft && (
+              <Card i={6}>
+                <Suspense fallback={<ActionsSkeleton />}>
+                  <Actions view={view} />
+                </Suspense>
+              </Card>
+            )}
+          </div>
+          <Card i={7} className="col-span-12 self-start xl:col-span-5">
+            <Why o={o} view={view} />
+          </Card>
+        </>
       )}
 
-      <div className="mt-14 border-t border-border pt-10">
-        <DayChart days={o.days} asOf={o.asOf} total={o.total} />
-      </div>
-
       <DrillPanel lines={o.lines} days={o.days} asOf={o.asOf} month={o.month} />
-    </>
+    </div>
   );
 }
 
@@ -104,7 +116,7 @@ async function WhatHappened({ view }: { view: View }) {
   if (!c) return null;
   const r = c.result;
   return (
-    <p className="mt-4 flex items-start gap-2 rounded-md bg-good-soft px-4 py-3 text-lg">
+    <p className="mt-4 flex items-start gap-2 rounded-[8px] border border-good/30 bg-good-soft px-4 py-3 text-lg">
       <History aria-hidden className="mt-1 size-5 shrink-0 text-good" />
       <span>
         What really happened: <span className="font-semibold">{pct(r.actual / r.planned)}</span> was built on time
@@ -121,15 +133,15 @@ async function WhatHappened({ view }: { view: View }) {
 function PastMonthNote({ o, view }: { o: OverviewData; view: View }) {
   const start = `${o.month}-01`;
   return (
-    <section className="mt-10 max-w-3xl">
-      <h2 className="text-2xl font-semibold tracking-tight">This month is over</h2>
+    <section>
+      <h2 className="text-xl font-semibold tracking-tight">This month is over</h2>
       <p className="mt-2 text-lg text-muted-foreground">
         Every build day of {monthName(o.month)} is before {day(o.asOf)}, so there is nothing left to chase. To see what the score said at the start of the month,
         and how close it came, look at it as of {day(start)}.
       </p>
       <Link
         href={href("/", { ...view, asOf: start })}
-        className="mt-4 inline-flex rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground hover:bg-primary/90"
+        className="mt-4 inline-flex rounded-[8px] bg-primary px-4 py-2.5 text-base font-semibold text-primary-foreground hover:bg-primary/90"
       >
         See {monthName(o.month)} as of {day(start)}
       </Link>

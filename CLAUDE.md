@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Status: v1.0, submitted (Phase 6 final).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.0, submitted (Phase 6 final). Branch `ui-v2`: the "dark command centre" redesign (presentation only, not merged; docs/UI_V2_REPORT.md).** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
@@ -51,6 +51,9 @@ PGlite allows one process: stop the dev server before `npm run backtest`/`score`
 - **Server components read data** (`lib/server/views.ts`); client components only for interaction, through the typed client `lib/ui/api.ts`. Errors are plain sentences, never a stack trace.
 - **Colour is never the only signal**: status = icon + word + colour; at risk and lost are hatched. Tokens live in `app/globals.css`; contrast is in `docs/ACCESSIBILITY.md`.
 - **Keyboard:** focus never falls back to the page after an action (D-042). Respect reduced motion (Recharts `isAnimationActive="auto"`).
+- **Two themes (UI v2, D-055):** dark is `:root`, Presentation is `html[data-theme="presentation"]`. Use the semantic tokens (`bg-card`, `bg-raised`, `text-muted-foreground`, `text-good`, `bg-seg-*`, `bg-now`, `text-on-mark`, `text-on-now`), never raw hex in components; check both themes for any new colour pair. Glow only on the score and "today".
+- **Frame and cards (UI v2):** sidebar + top bar in `components/app/header.tsx`; every screen is a 12-column grid of `Card`s (`components/app/card.tsx`, radius by hierarchy: hero 16, card 12, tile 8). The plan bar's numbers are read from the four tiles (`data-testid="kpi"`, `data-units`) in e2e.
+- **Buttons are named by what they show** (WCAG 2.5.3): an `aria-label` must repeat the visible text in the order it is shown, then add words ("Received, short: 181 problems, 75 products. Filter the list."). Put `{" "}` between adjacent text spans.
 
 ## Folder map
 
@@ -73,8 +76,9 @@ app/api/
   data-issues/route.ts      GET  [?type]              loader issues, grouped
   inbox/route.ts            GET  [?filters&mode&q]    inbox rows, totals counted once, facet counts, call-first
 components/
-  app/                      header, count-up, plan-bar, status badges, loading/error/empty states
-  overview/ drill/ actions/ whatif/ method/ inbox/   one folder per screen; drill/ = side panel + PO level
+  app/                      sidebar + top bar (header), card, score-gauge (dial), theme hooks, count-up, plan-bar, status badges, states
+  overview/ drill/ actions/ whatif/ method/ inbox/   one folder per screen; drill/ = side panel, parts strip, PO level + timeline;
+                            overview/day-chart = calendar heatmap + bars; actions/staircase; inbox/bars = bars, pipeline, owner cards
   ui/                       shadcn (Base UI) primitives
 instrumentation.ts          pre-warms December's score, plan and back-tests at server start (D-038)
 lib/
@@ -97,15 +101,15 @@ lib/
                             http.ts (zod, errors), views.ts (page data + plain error messages), inbox.ts (inbox rows)
   inbox/                    PURE inbox model: model.ts (count-once totals, filters, facets, tree, urgency, call-first), url.ts,
                             score-action.ts (our plan's top action per person, for My work)
-  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, why-answer, api client
+  ui/                       pure UI helpers: format (apportion), copy (glossary), overview, parts, params, why-answer, api client, theme-script
 scripts/                    migrate, seed, db-check, score (CLI), backtest
 drizzle/                    SQL migrations
 tests/data/                 cleaning-rule tests
 tests/engine/               engine fixture tests (fixture.ts), calibration, chase plan + golden.test.ts on real data
 tests/inbox/ tests/ui/      inbox model (fixtures + real data), cause answers
-e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, screenshots (writes docs/screenshots/ 01-07)
+e2e/                        Playwright: smoke, totals, drill, inbox, review-fixes, screenshots (docs/screenshots/ 01-07 + v2/after, both themes)
 docker/entrypoint.sh        container start-up: data check -> migrate -> seed -> serve -> "Ready"
 docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
-                            UI_DIRECTION, ACCESSIBILITY, screenshots/
+                            UI_DIRECTION (+ _V2), UI_V2_REPORT, ACCESSIBILITY, screenshots/ (+ v2/before, v2/after/{dark,presentation})
 data/                       take-home CSVs. NOT in git
 ```

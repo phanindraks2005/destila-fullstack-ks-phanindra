@@ -8,6 +8,11 @@ import { day, plural, signedUnits, units } from "@/lib/ui/format";
 import type { WhyRow } from "@/lib/ui/overview";
 import { href, type View } from "@/lib/ui/params";
 import type { CauseAnswer } from "@/lib/ui/why-answer";
+import { CardHead } from "@/components/app/card";
+import { cn } from "@/lib/utils";
+
+/** Impact bars in the colour of what the units are: days gone are lost (red), the rest at risk (amber). */
+const BAR = { part: "hatch-risk", design: "hatch-risk", slips: "hatch-risk", lost: "hatch-lost" } as const;
 
 const ICON = { part: Package, design: FileQuestion, lost: XCircle, slips: Clock } as const;
 
@@ -21,28 +26,25 @@ export function WhyLow({ why, shortfall, answers, view }: { why: WhyRow[]; short
   const max = Math.max(...top.map((w) => w.units), 1);
   return (
     <section aria-labelledby="why">
-      <h2 id="why" className="text-2xl font-semibold tracking-tight">
-        Why it&rsquo;s low
-      </h2>
-      <p className="mt-1 text-base text-muted-foreground">
-        {units(shortfall)} planned units are not expected on time. The biggest causes, and what to do about each:
-      </p>
-      <ol className="mt-5 space-y-5" data-testid="why-low">
+      <CardHead id="why" title={<>Why it&rsquo;s low</>} help={`${units(shortfall)} planned units are not expected on time. The biggest causes, and what to do about each:`} />
+      <ol className="mt-5 space-y-6" data-testid="why-low">
         {top.map((w) => {
           const Icon = ICON[w.kind];
           const clickable = w.target.line || w.target.day;
           const head = (
             <>
-              <Icon aria-hidden className="mt-1 size-6 shrink-0 text-muted-foreground" />
+              <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-[8px]", w.kind === "lost" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn")}>
+                <Icon className="size-5" />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-4">
-                  <p className="text-lg font-semibold leading-snug">{w.title}</p>
+                  <p className="text-lg font-semibold leading-snug">{w.title}</p>{" "}
                   <p className="shrink-0 text-lg">
                     <span className="tabular font-semibold">{units(w.units)}</span> <span className="text-muted-foreground">units</span>
                   </p>
                 </div>
-                <div aria-hidden className="mt-2 h-1.5 w-full rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-foreground/70" style={{ width: `${(w.units / max) * 100}%` }} />
+                <div aria-hidden className="mt-2 h-2.5 w-full rounded-full bg-muted">
+                  <div className={cn("h-full rounded-full", BAR[w.kind])} style={{ width: `${Math.max((w.units / max) * 100, 2)}%` }} />
                 </div>
               </div>
               {clickable && <ChevronRight aria-hidden className="mt-1 size-5 shrink-0 text-muted-foreground" />}
@@ -53,15 +55,15 @@ export function WhyLow({ why, shortfall, answers, view }: { why: WhyRow[]; short
               {clickable ? (
                 <DrillLink
                   to={w.target}
-                  className="-mx-3 flex gap-4 rounded-[8px] px-3 pt-3 pb-1 transition-colors hover:bg-card focus-visible:bg-card"
+                  className="-mx-3 flex gap-3 rounded-[8px] px-3 pt-2 pb-1 transition-colors hover:bg-raised focus-visible:bg-raised"
                   aria-label={`${w.title}: ${units(w.units)} units. Open details.`}
                 >
                   {head}
                 </DrillLink>
               ) : (
-                <div className="-mx-3 flex gap-4 px-3 pt-3 pb-1">{head}</div>
+                <div className="-mx-3 flex gap-3 px-3 pt-2 pb-1">{head}</div>
               )}
-              <div className="pl-10">
+              <div className="pl-12">
                 <Expandable lines={3} className="mt-1 text-base text-muted-foreground">
                   {w.detail.startsWith(`${w.title}: `) ? w.detail.slice(w.title.length + 2).replace(/^./, (c) => c.toUpperCase()) : w.detail}
                 </Expandable>
@@ -77,17 +79,17 @@ export function WhyLow({ why, shortfall, answers, view }: { why: WhyRow[]; short
 }
 
 function Answer({ answer, view }: { answer?: CauseAnswer; view: View }) {
-  const box = "mt-3 flex gap-3 rounded-[8px] px-4 py-3 text-base";
+  const box = "mt-3 flex gap-3 rounded-[8px] border px-4 py-3 text-base";
   if (!answer)
     return (
-      <p className={`${box} bg-muted/60 text-muted-foreground`}>
+      <p className={`${box} border-border bg-raised text-muted-foreground`}>
         <LoaderCircle aria-hidden className="mt-0.5 size-5 shrink-0 animate-spin motion-reduce:animate-none" />
         Finding the best action for this…
       </p>
     );
   if (answer.kind === "step")
     return (
-      <div className={`${box} bg-info-soft`} data-answer="step">
+      <div className={`${box} border-info/30 bg-info-soft`} data-answer="step">
         <ArrowRight aria-hidden className="mt-0.5 size-5 shrink-0 text-info" />
         <div>
           <p>
@@ -107,7 +109,7 @@ function Answer({ answer, view }: { answer?: CauseAnswer; view: View }) {
     );
   if (answer.kind === "assumed")
     return (
-      <div className={`${box} bg-muted/60`} data-answer="assumed">
+      <div className={`${box} border-border bg-raised`} data-answer="assumed">
         <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div>
           <p>
@@ -123,7 +125,7 @@ function Answer({ answer, view }: { answer?: CauseAnswer; view: View }) {
       </div>
     );
   return (
-    <p className={`${box} bg-muted/60`} data-answer="none">
+    <p className={`${box} border-border bg-raised`} data-answer="none">
       <Ban aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
       <span>
         <span className="font-semibold">No action in the plan. </span>

@@ -45,7 +45,7 @@ export function ReliabilityChart({ series }: { series: { label: string; rows: Re
               const d = active && (payload?.[0]?.payload as (ReliabilityRow & { series: string }) | undefined);
               if (!d) return null;
               return (
-                <div className="rounded-md border border-border bg-card px-4 py-3 text-base shadow-md">
+                <div className="float rounded-[8px] border border-hairline-strong bg-popover px-4 py-3 text-base text-popover-foreground">
                   <p className="font-semibold">
                     {d.series}: plan lines the score gave {d.bucket}
                   </p>
@@ -56,7 +56,7 @@ export function ReliabilityChart({ series }: { series: { label: string; rows: Re
               );
             }}
           />
-          <Legend verticalAlign="top" align="right" iconSize={12} wrapperStyle={{ fontSize: 15, paddingBottom: 8 }} />
+          <Legend verticalAlign="top" align="right" iconSize={12} wrapperStyle={{ fontSize: 15, paddingBottom: 8, color: "var(--foreground)" }} />
           {series.map((s, i) => (
             <Scatter
               key={s.label}

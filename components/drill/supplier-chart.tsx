@@ -30,10 +30,10 @@ export function SupplierChart({ s, vendorName }: { s: PoDetail["supplier"]; vend
           <BarChart accessibilityLayer={false} data={data} margin={{ top: 22, right: 4, bottom: 0, left: 4 }}>
             <XAxis dataKey="label" tick={{ fill: "var(--chart-axis)", fontSize: 14 }} tickLine={false} axisLine={{ stroke: "var(--border)" }} interval={0} />
             <YAxis hide />
-            <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => [`${v} deliveries`, ""]} separator="" contentStyle={{ fontSize: 14, borderRadius: 6 }} />
+            <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => [`${v} deliveries`, ""]} separator="" contentStyle={{ fontSize: 14, borderRadius: 8, background: "var(--popover)", border: "1px solid var(--border)", color: "var(--popover-foreground)" }} labelStyle={{ color: "var(--popover-foreground)" }} itemStyle={{ color: "var(--popover-foreground)" }} />
             <Bar dataKey="lines" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive="auto" animationDuration={500}>
               {data.map((d) => (
-                <Cell key={d.label} fill={d.usual ? "var(--seg-risk)" : "color-mix(in oklab, var(--seg-risk) 35%, white)"} stroke="var(--seg-risk)" strokeWidth={1.5} />
+                <Cell key={d.label} fill={d.usual ? "var(--seg-risk)" : "color-mix(in oklab, var(--seg-risk) 30%, var(--hatch-mix))"} stroke="var(--seg-risk)" strokeWidth={1.5} />
               ))}
               <LabelList dataKey="lines" position="top" style={{ fill: "var(--foreground)", fontSize: 14 }} />
             </Bar>

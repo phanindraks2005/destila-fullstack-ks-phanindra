@@ -33,14 +33,17 @@ export function WhatIfInline({ asOf, month, choices, defaultDate, orderLabel }: 
     if (state.status === "loading") return;
     setState({ status: "loading" });
     try {
-      setState({ status: "ok", r: await api.whatIf(asOf, month, choice.build(date)) });
+      setState({
+        status: "ok",
+        r: await api.whatIf(asOf, month, choice.build(date)),
+      });
     } catch (e) {
       setState({ status: "error", message: (e as Error).message });
     }
   };
 
   return (
-    <section aria-label="What if" className="rounded-[10px] border border-border bg-background p-5">
+    <section aria-label="What if" className="rounded-xl border border-border bg-raised/60 p-5">
       <h3 className="flex items-center gap-2 text-lg font-semibold">
         <FlaskConical aria-hidden className="size-5 text-muted-foreground" />
         What if…
@@ -55,7 +58,7 @@ export function WhatIfInline({ asOf, month, choices, defaultDate, orderLabel }: 
                 setChoiceId(e.target.value);
                 setState({ status: "idle" });
               }}
-              className="rounded-md border border-input bg-card px-2 py-2 text-base text-foreground"
+              className="rounded-[6px] border border-input bg-background px-2 py-2 text-base text-foreground"
             >
               {choices.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -69,7 +72,7 @@ export function WhatIfInline({ asOf, month, choices, defaultDate, orderLabel }: 
         {choice.needsDate && (
           <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Date
-            <input type="date" value={date} min={asOf} onChange={(e) => setDate(e.target.value)} className="tabular rounded-md border border-input bg-card px-2 py-1.5 text-base text-foreground" />
+            <input type="date" value={date} min={asOf} onChange={(e) => setDate(e.target.value)} className="tabular rounded-[6px] border border-input bg-background px-2 py-1.5 text-base text-foreground" />
           </label>
         )}
         <Button ref={runRef} onClick={run} disabled={choice.needsDate && !date} aria-disabled={state.status === "loading" || undefined} className="h-10 px-4 text-base">
@@ -77,11 +80,15 @@ export function WhatIfInline({ asOf, month, choices, defaultDate, orderLabel }: 
           Work out the new score
         </Button>
         {state.status === "ok" && (
-          <Button variant="ghost" onClick={() => {
+          <Button
+            variant="ghost"
+            onClick={() => {
               setState({ status: "idle" });
               // Reset disappears once pressed; keep keyboard focus on the form.
               requestAnimationFrame(() => runRef.current?.focus());
-            }} className="h-10 text-base">
+            }}
+            className="h-10 text-base"
+          >
             <RotateCcw aria-hidden className="size-4" />
             Reset
           </Button>

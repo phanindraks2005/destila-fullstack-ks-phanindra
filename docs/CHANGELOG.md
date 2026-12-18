@@ -1,5 +1,20 @@
 # Changelog
 
+## UI v2: dark command centre (branch `ui-v2`, not merged)
+
+Presentation only: no engine, API or number changed. `npm run backtest` reproduces all 78 table rows of `docs/03_BACKTEST.md`; 98 unit tests pass. Full report with before/after screenshots: `docs/UI_V2_REPORT.md`.
+
+- **Frame:** a dark theme by default and a one-click light **Presentation** theme for projectors, saved per browser (D-055). A left sidebar with icons (collapsible) and a sticky top bar with the month, the as-of date and the theme replace the top tabs (D-056). Every screen is a grid of cards (D-063).
+- **Overview:** the score as a dial with the likely range on it and four tiles that add up to the plan (D-057); a month calendar heatmap (past and future days look different, today ringed, click a day to drill in) with the stacked bars as a toggle (D-058); "Why it's low" as ranked impact bars with their answers; "What to do first" as a mini staircase and the top five steps.
+- **Action plan:** the staircase as a gradient area with the score at every step; a "When to act" timeline; step cards with owner initials, urgency chips, and the gain after the steps above and alone (D-060).
+- **Drill-down:** breadcrumb chips, a parts strip with the part holding the line back emphasised, a PO timeline (raised → approved → promised → expected, today marked), the supplier's lateness record in a panel (D-061).
+- **What-if:** before and after dials side by side, the change counted up between them, bars for the orders that gain (D-061).
+- **Problems inbox:** the seven stages as a pipeline of filter buttons, owner cards, customer and severity bars, "Call first" as supplier cards with their POs; the count-once note stays under the headline (D-059).
+- **How the score works, Data quality:** the same content in cards; data quality gets a tile per kind of problem with its count.
+- **Motion:** cards rise in a short stagger (CSS), numbers count up, dials fill; all off with reduced motion (D-062).
+- **Accessibility:** 0 axe violations on all nine views in both themes; every contrast pair computed (`docs/ACCESSIBILITY.md`, UI v2). Buttons in the calendar and the inbox are now named by their visible text (WCAG 2.5.3, the inbox bars had this gap in v1); focus outlines are full strength.
+- **Tests:** 98 unit and 45 end-to-end tests pass (34 → 45: the screenshot test now takes nine views in each theme). The plan bar's numbers are read from the four tiles (`data-testid="kpi"`, `data-units`) instead of the hidden legend; no expected number changed. `next build` passes with no database.
+
 ## Phase 6 (final): Docker verified, docs, submission pack
 
 - **Review fix, My work:** under the headline, our December score's top action for the person, linked to that step of the action plan, with one sentence on why it can name a different supplier from Call first (value waiting vs units it really gets built) (D-052).

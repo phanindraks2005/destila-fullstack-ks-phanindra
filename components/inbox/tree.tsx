@@ -63,8 +63,7 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
     }
   };
 
-  if (!rows.length)
-    return <p className="rounded-[10px] border border-dashed border-border p-6 text-lg text-muted-foreground">No problems match these filters. Remove a filter or clear the search.</p>;
+  if (!rows.length) return <p className="rounded-xl border border-dashed border-hairline-strong p-6 text-lg text-muted-foreground">No problems match these filters. Remove a filter or clear the search.</p>;
 
   const LEVEL = ["Customer", "Order", "Product"];
   const toggle = (k: string, label: string, level: number, extra?: React.ReactNode) => (
@@ -89,11 +88,11 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
-        <button type="button" onClick={() => setOpen(new Set(allKeys))} className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-base hover:bg-muted">
+        <button type="button" onClick={() => setOpen(new Set(allKeys))} className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-base hover:bg-raised">
           <ChevronsUpDown aria-hidden className="size-4" />
           Expand all
         </button>
-        <button type="button" onClick={() => setOpen(new Set())} className="inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-base hover:bg-muted">
+        <button type="button" onClick={() => setOpen(new Set())} className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-base hover:bg-raised">
           <ChevronsDownUp aria-hidden className="size-4" />
           Collapse all
         </button>
@@ -105,14 +104,20 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
         <table className="w-full text-base" data-testid="inbox-tree">
           <caption className="sr-only">Open problems by customer, order, product and part</caption>
           <thead className="text-left text-sm text-muted-foreground">
-            <tr className="[&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:border-b [&>th]:border-border [&>th]:bg-card [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">
+            <tr className="[&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:border-b [&>th]:border-border [&>th]:bg-raised [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">
               <th scope="col">Customer, order, product, part</th>
-              <th scope="col" className="text-right">Problems</th>
-              <th scope="col" className="text-right">Value at risk</th>
+              <th scope="col" className="text-right">
+                Problems
+              </th>
+              <th scope="col" className="text-right">
+                Value at risk
+              </th>
               <th scope="col">Severity</th>
               <th scope="col">Stage</th>
               <th scope="col">Owner</th>
-              <th scope="col" className="text-right">Days in stage</th>
+              <th scope="col" className="text-right">
+                Days in stage
+              </th>
               <th scope="col">Supplier, PO</th>
             </tr>
           </thead>
@@ -131,9 +136,7 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
                   c.orders.map((o) => (
                     <Group key={o.key}>
                       <tr className="border-b border-border/70 align-top" data-level="order" data-key={o.key} data-value={o.totals.valueAtRisk} data-parts={o.totals.parts} data-order-value={o.orderValue}>
-                        <td className="px-3 py-2.5 font-semibold">
-                          {toggle(`o:${o.key}`, o.soId, 1, <Sub>{`Due ${day(o.dueDate)}. Order worth ${rupees(o.orderValue)}`}</Sub>)}
-                        </td>
+                        <td className="px-3 py-2.5 font-semibold">{toggle(`o:${o.key}`, o.soId, 1, <Sub>{`Due ${day(o.dueDate)}. Order worth ${rupees(o.orderValue)}`}</Sub>)}</td>
                         <Num data-col="parts">{units(o.totals.parts)}</Num>
                         <Num data-col="value">{valueText(o.totals)}</Num>
                         <td colSpan={5} />
@@ -143,14 +146,7 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
                           <Group key={p.key}>
                             <tr className="border-b border-border/70 align-top" data-level="product" data-key={p.key} data-value={p.valueAtRisk ?? undefined} data-parts={p.parts.length}>
                               <td className="px-3 py-2.5">
-                                {toggle(
-                                  `p:${p.key}`,
-                                  p.fgName,
-                                  2,
-                                  <Sub>
-                                    {`${units(p.plannedQty)} to build on ${day(p.buildDate)}`}
-                                  </Sub>,
-                                )}
+                                {toggle(`p:${p.key}`, p.fgName, 2, <Sub>{`${units(p.plannedQty)} to build on ${day(p.buildDate)}`}</Sub>)}
                                 {p.link && (
                                   <a href={scoreHref(p.link)} className="ml-[4.4rem] mt-1 inline-flex items-center gap-1 text-sm font-semibold text-info underline-offset-4 hover:underline" data-nav>
                                     See it in the {scoreName(p.link)}
@@ -189,7 +185,16 @@ export function InboxTree({ rows }: { rows: InboxRow[] }) {
                                   <td className="px-3 py-2">{r.stage}</td>
                                   <td className="px-3 py-2">{r.owner}</td>
                                   <Num>{units(r.daysInStage)}</Num>
-                                  <td className="px-3 py-2">{r.vendor ? <>{r.vendor}<Sub>{r.poId ?? "No PO"}</Sub></> : <span className="text-muted-foreground">No supplier yet</span>}</td>
+                                  <td className="px-3 py-2">
+                                    {r.vendor ? (
+                                      <>
+                                        {r.vendor}
+                                        <Sub>{r.poId ?? "No PO"}</Sub>
+                                      </>
+                                    ) : (
+                                      <span className="text-muted-foreground">No supplier yet</span>
+                                    )}
+                                  </td>
                                 </tr>
                               ))}
                           </Group>

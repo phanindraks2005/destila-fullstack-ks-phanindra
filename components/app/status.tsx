@@ -10,7 +10,7 @@ const TONE: Record<Tone, string> = {
   warn: "bg-warn-soft text-warn",
   bad: "bg-bad-soft text-bad",
   neutral: "bg-muted text-muted-foreground",
-  now: "bg-now text-foreground",
+  now: "bg-now text-on-now",
 };
 
 /** A status is always icon + word + colour, never colour alone. */

@@ -2,11 +2,12 @@
 
 import { animate, useReducedMotion } from "framer-motion";
 import { useLayoutEffect, useRef } from "react";
-import { units } from "@/lib/ui/format";
+import { signedUnits, units } from "@/lib/ui/format";
 
 const FORMATS = {
   units: (n: number) => units(n),
   pct: (v: number) => `${(v * 100).toFixed(1)}%`,
+  signed: (n: number) => signedUnits(n),
 } as const;
 export type CountFormat = keyof typeof FORMATS;
 

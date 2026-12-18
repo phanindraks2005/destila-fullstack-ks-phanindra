@@ -78,9 +78,9 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
   return (
     <SheetPrimitive.Root open={isOpen} onOpenChange={(o) => !o && open({})}>
       <SheetPrimitive.Portal>
-        <SheetPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <SheetPrimitive.Backdrop className="fixed inset-0 z-40 bg-[var(--scrim)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <SheetPrimitive.Popup
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(880px,94vw)] flex-col border-l border-border bg-card shadow-2xl transition-transform duration-300 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full"
+          className="float fixed inset-y-0 right-0 z-50 flex w-[min(900px,94vw)] flex-col border-l border-hairline-strong bg-card transition-transform duration-300 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full"
           data-testid="drill-panel"
           initialFocus={titleRef}
           onKeyDown={wrapTab}
@@ -88,20 +88,20 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
           <div className="flex items-start gap-4 border-b border-border px-8 pb-5 pt-6">
             <div className="min-w-0 flex-1">
               <nav aria-label="Where you are">
-                <ol className="flex flex-wrap items-center gap-1 text-base text-muted-foreground">
+                <ol className="flex flex-wrap items-center gap-1.5 text-base text-muted-foreground">
                   {crumbs.map((c, i) => (
-                    <li key={i} className="flex items-center gap-1">
-                      {i > 0 && <ChevronRight aria-hidden className="size-4" />}
+                    <li key={i} className="flex items-center gap-1.5">
+                      {i > 0 && <ChevronRight aria-hidden className="size-4 text-hairline-strong" />}
                       {i === crumbs.length - 1 ? (
-                        <span aria-current="location" className="font-semibold text-foreground">
+                        <span aria-current="location" className="rounded-full border border-now/60 bg-now-soft px-3 py-1 font-semibold text-foreground presentation:border-now">
                           {c.label}
                         </span>
                       ) : c.to === null ? (
-                        <button type="button" onClick={() => open({})} className="rounded-sm underline-offset-4 hover:text-foreground hover:underline">
+                        <button type="button" onClick={() => open({})} className="rounded-full border border-border bg-raised px-3 py-1 transition-colors hover:border-hairline-strong hover:text-foreground">
                           {c.label}
                         </button>
                       ) : (
-                        <DrillLink to={c.to} className="rounded-sm underline-offset-4 hover:text-foreground hover:underline">
+                        <DrillLink to={c.to} className="rounded-full border border-border bg-raised px-3 py-1 transition-colors hover:border-hairline-strong hover:text-foreground">
                           {c.label}
                         </DrillLink>
                       )}
@@ -109,13 +109,13 @@ export function DrillPanel({ lines, days, asOf, month }: { lines: LineRow[]; day
                   ))}
                 </ol>
               </nav>
-              <SheetPrimitive.Title ref={titleRef} tabIndex={-1} className="mt-2 text-2xl font-semibold tracking-tight outline-none">{title}</SheetPrimitive.Title>
+              <SheetPrimitive.Title ref={titleRef} tabIndex={-1} className="mt-3 text-2xl font-semibold tracking-tight outline-none">{title}</SheetPrimitive.Title>
             </div>
-            <SheetPrimitive.Close className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close details">
+            <SheetPrimitive.Close className="rounded-[8px] border border-border p-2 text-muted-foreground hover:bg-raised hover:text-foreground" aria-label="Close details">
               <X aria-hidden className="size-6" />
             </SheetPrimitive.Close>
           </div>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden px-8 py-6">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-8 py-6">
             <AnimatePresence mode="wait" initial={false} custom={dir}>
               <motion.div
                 key={levelKey}
@@ -309,10 +309,12 @@ function LineLevel({ lineId, row, asOf, month, crumb, orderLabel, pointAt }: { l
         </Callout>
       )}
 
+      <PartsStrip parts={parts} blocked={blocked} holding={holding} />
+
       <div className="overflow-x-auto rounded-[8px] border border-border">
         <table className="w-full text-base">
           <caption className="sr-only">Parts for this product line</caption>
-          <thead className="border-b border-border bg-muted/50 text-left text-sm text-muted-foreground">
+          <thead className="border-b border-border bg-raised text-left text-sm text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Part</th>
               <th className="px-3 py-2 text-right font-medium">Needed</th>
@@ -440,6 +442,53 @@ const STATUS_ICON = {
   design: ICONS.design,
 } as const;
 
+/**
+ * The parts at a glance (UI v2): one tile per part in its status colour, icon and word; the
+ * part holding the line back first, wider and ringed. The table under it has every number.
+ */
+function PartsStrip({ parts, blocked, holding }: { parts: PlanLineDetail["parts"]; blocked: boolean; holding: string | null }) {
+  const TILE = {
+    good: "border-good/40 bg-good-soft text-good",
+    info: "border-info/40 bg-info-soft text-info",
+    warn: "border-warn/40 bg-warn-soft text-warn",
+    bad: "border-bad/40 bg-bad-soft text-bad",
+    neutral: "border-border bg-raised text-muted-foreground",
+  } as const;
+  const sorted = [...parts].sort((a, b) => Number(b.rmCode === holding) - Number(a.rmCode === holding) || b.limitingShare - a.limitingShare);
+  const counts = new Map<string, number>();
+  for (const p of parts) counts.set(PART_STATUS[partStatus(p, blocked)].label, (counts.get(PART_STATUS[partStatus(p, blocked)].label) ?? 0) + 1);
+  return (
+    <section aria-label="Parts at a glance">
+      <p className="text-sm text-muted-foreground">
+        {plural(parts.length, "part")}: {[...counts].map(([l, n]) => `${n} ${l.charAt(0).toLowerCase()}${l.slice(1)}`).join(", ")}.
+      </p>
+      <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="parts-strip">
+        {sorted.map((p) => {
+          const st = partStatus(p, blocked);
+          const meta = PART_STATUS[st];
+          const Icon = STATUS_ICON[st];
+          const isHolding = p.rmCode === holding;
+          return (
+            <li
+              key={p.rmCode}
+              className={cn("flex min-w-0 flex-col gap-1 rounded-[8px] border px-3 py-2", TILE[meta.tone], isHolding && "col-span-2 border-2 border-bad ring-2 ring-bad/30 ring-offset-2 ring-offset-card")}
+              data-holding={isHolding || undefined}
+            >
+              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                <Icon aria-hidden className="size-4 shrink-0" />
+                {isHolding ? `Holding it back: ${meta.label.charAt(0).toLowerCase()}${meta.label.slice(1)}` : meta.label}
+              </span>
+              <span className={cn("break-words text-foreground", isHolding ? "text-lg font-semibold" : "text-sm")}>
+                {p.name}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------------------------
 
 function Callout({ title, icon: Icon, children }: { title: string; icon: typeof ICONS.late; children: React.ReactNode }) {
@@ -460,7 +509,7 @@ function RowsTable({ head, rows, foot }: { head: string[]; rows: { key: string; 
   return (
     <div className="overflow-x-auto rounded-[8px] border border-border">
       <table className="w-full text-base">
-        <thead className="border-b border-border bg-muted/50 text-left text-sm text-muted-foreground">
+        <thead className="border-b border-border bg-raised text-left text-sm text-muted-foreground">
           <tr>
             {head.map((h, i) => (
               <th key={i} className={cn("px-3 py-2 font-medium", numeric(i) && "text-right")}>
@@ -477,7 +526,7 @@ function RowsTable({ head, rows, foot }: { head: string[]; rows: { key: string; 
             <tr
               key={r.key}
               onClick={() => open(r.to)}
-              className="cursor-pointer border-b border-border/60 align-top transition-colors last:border-0 hover:bg-muted/60 focus-within:bg-muted/60"
+              className="cursor-pointer border-b border-border/60 align-top transition-colors last:border-0 hover:bg-raised focus-within:bg-raised"
             >
               {r.cells.map((c, i) => (
                 <td key={i} className={cn("px-3 py-2.5", numeric(i) && "text-right")}>

@@ -8,10 +8,10 @@ import type { Split } from "@/lib/ui/overview";
 import { cn } from "@/lib/utils";
 
 const FILL: Record<SegmentKey, string> = {
-  built: "bg-seg-built text-white",
-  expected: "bg-seg-expected text-white",
+  built: "bg-seg-built text-on-mark",
+  expected: "bg-seg-expected text-on-mark",
   atRisk: "hatch-risk text-foreground",
-  lost: "hatch-lost text-white",
+  lost: "hatch-lost text-on-mark",
 };
 const SWATCH: Record<SegmentKey, string> = {
   built: "bg-seg-built",

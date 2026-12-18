@@ -167,3 +167,81 @@ The focus ring is a solid 3 px blue outline everywhere.
 
 - No real NVDA or VoiceOver pass (same as Phase 4).
 - The tree uses a table with buttons in its first column, not the ARIA `treegrid` pattern: arrows move between rows, but there is no cell-by-cell navigation. Every value is in an ordinary table cell, so table navigation in a screen reader still works.
+
+## UI v2: dark command centre (branch `ui-v2`)
+
+**Standard:** WCAG 2.1 AA | **Date:** 18 Dec 2026 | **Themes:** dark (default) and Presentation (light)
+
+### How it was checked
+
+- **axe-core** (the copy already in `node_modules`, injected by Playwright) on all nine views, both themes, tags `wcag2a wcag2aa wcag21a wcag21aa`: overview, drill-down (line), drill-down (PO), action plan, what-if, how it works, data quality, inbox, My work.
+- **Contrast** computed from the tokens in `app/globals.css` (table below), not eyeballed.
+- **Keyboard:** Tab from the top of the overview in both themes, reading the focused element and its computed outline at each stop; the theme toggle pressed with Enter.
+- The e2e suite (drill focus, Escape, Back, inbox keyboard) runs unchanged.
+
+### Findings
+
+| # | Issue | WCAG | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Calendar days, the inbox pipeline, owner cards, inbox bars and "Why it's low" causes were named by an `aria-label` that did not contain their visible text (the inbox bars had this in v1 too) | 2.5.3 Label in name | 🟡 Major | Each name now repeats the visible text in the order it is shown, then adds words ("Received, short: 181 problems, 75 products. Filter the list."). Calendar names start with the visible "15 Today 52%" |
+| 2 | axe read adjacent spans as one word ("1" + "33%" as "133%", "approved" + "28") | 2.5.3 | 🟢 Minor | A space between the spans (no visual change in a flex or grid box) |
+| 3 | Most controls drew the focus outline at 50% (shadcn default `outline-ring/50`): blue at half strength is 2.2:1 on white | 1.4.11 / 2.4.7 | 🟡 Major | Full-strength outline: tape 10.5:1 on dark cards, blue 6.1:1 on white |
+| 4 | Owner initials were text inside the button, so "KN" became part of its name | 2.5.3 | 🟢 Minor | Initials are drawn with CSS (`content: attr(data-initials)`) on an `aria-hidden` circle |
+| 5 | "Today" chip on the calendar was 12 px | project rule (nothing important below 14 px) | 🟢 Minor | 14 px |
+
+After the fixes: **0 axe violations on all nine views in both themes.**
+
+### Colour contrast: dark theme (new)
+
+| Element | Foreground | Background | Ratio | Required | Pass? |
+|---|---|---|---:|---:|---|
+| Body text | #E6ECF2 | canvas #0D131A / card #151C25 / raised #1B2430 | 15.68 / 14.41 / 13.15 | 4.5 | ✅ |
+| Secondary text | #9BA9B7 | canvas / card / raised | 7.78 / 7.15 / 6.52 | 4.5 | ✅ |
+| Good text / badge | #4CC488 | card / #17322A | 7.80 / 6.26 | 4.5 | ✅ |
+| Info text, links / badge | #7DB2F2 | card / #18283D | 7.78 / 6.75 | 4.5 | ✅ |
+| Warn text / badge | #E8AC4E | card / #33291A | 8.53 / 7.09 | 4.5 | ✅ |
+| Bad text / badge | #F27A82 | card / #3A1E24 | 6.44 / 5.67 | 4.5 | ✅ |
+| Text on floor tape (logo, "Today", step 1) | #0D131A | #F5C518 | 11.45 | 4.5 | ✅ |
+| Primary button | #0D131A | #E6ECF2 | 15.68 | 4.5 | ✅ |
+| % label inside built / expected / lost segment | #0D131A | #2EA86A / #4F93E6 / #E8505A | 6.15 / 5.91 / 5.09 | 4.5 | ✅ (white on green would be 3.0 ❌) |
+| Mark: built / expected / at risk / lost | segment colour | card | 5.65 / 5.43 / 6.17 / 4.68 | 3 | ✅ |
+| Focus outline (tape) | #F5C518 | canvas / card | 11.45 / 10.52 | 3 | ✅ |
+| Input border | #66768A | card / canvas | 3.69 / 4.02 | 3 | ✅ |
+| Calendar text on heat steps 0-3 | #E6ECF2 | #1B2735 … #2C5C93 | 12.71 … 5.77 | 4.5 | ✅ |
+| Calendar text on heat steps 4-5 | #0D131A | #5A97DE / #8BBBF0 | 6.15 / 9.30 | 4.5 | ✅ |
+| Past day percentage | #9BA9B7 | raised #1B2430 | 6.52 | 4.5 | ✅ |
+
+### Colour contrast: Presentation theme
+
+The Presentation theme is the v1 palette, so every v1 row above still holds. New in v2:
+
+| Element | Foreground | Background | Ratio | Required | Pass? |
+|---|---|---|---:|---:|---|
+| Calendar text on heat steps 0-3 | #1F2933 | #EEF3F9 … #86A9D8 | 13.23 … 6.10 | 4.5 | ✅ |
+| Calendar text on heat steps 4-5 | #FFFFFF | #3D72B5 / #1F538F | 4.92 / 7.80 | 4.5 | ✅ |
+| Focus outline (full strength) | #2563A8 | card / paper | 6.12 / 5.75 | 3 | ✅ (2.2 at 50% ❌, fixed) |
+| Theme button, pressed | #FFFFFF | #1F2933 | 14.76 | 4.5 | ✅ |
+
+Colour is still never the only signal: at risk and lost stay hatched in both themes (the hatch gaps take the card colour), status badges keep icon + word, calendar days that are done carry a tick and a flat surface (not just a colour), today has a ring and the word "Today", the holding-back part in the parts strip has a red border, a wider tile and the words "Holding it back", and selected inbox filters show a tick.
+
+### Keyboard (v2 frame)
+
+| Element | Tab order | Enter / Space | Escape | Notes |
+|---|---|---|---|---|
+| Skip link | 1 | jumps to `#main` | | visible on focus |
+| Sidebar: logo, 6 screens, collapse | 2-9 | navigate / collapse (`aria-expanded`) | | active screen has `aria-current="page"`; collapsed labels stay as screen-reader text and `title` |
+| Top bar: month buttons, as-of date, Back to today, theme | 10-18 | `aria-pressed` buttons; theme toggles and is announced as "Presentation theme (light, for projectors)", pressed or not | | focus stays on the toggle after it switches |
+| Calendar / Bars toggle | next | `aria-pressed` | | |
+| Calendar days | one stop per build day | opens the day in the drill-down | sheet: Escape closes and focus returns (unchanged, D-042) | non-build days are `aria-hidden` |
+| Pipeline, owner cards, bars | one stop each | toggle the filter (`aria-pressed`) | | |
+
+Every stop showed a 3 px outline in both themes (the native date-picker button inside the date input keeps the browser's own focus style).
+
+### Reduced motion
+
+`prefers-reduced-motion: reduce` turns off the card entrance (CSS), the gauge fill and the count-ups (framer-motion's `useReducedMotion`: numbers render final), and the calendar tile lift on hover. Recharts keeps `isAnimationActive="auto"`. The e2e screenshots run with reduced motion, so they show final numbers.
+
+### Known limits
+
+- The gauge, staircase and pipeline bars are drawings: each has one sentence for screen readers (`role="img"` with the numbers), and the same numbers are on the page as text.
+- Not tested with a real screen reader in this pass; names and roles were read from the DOM and the axe tree.

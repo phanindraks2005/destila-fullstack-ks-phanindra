@@ -55,7 +55,10 @@ export function FilterBar({
   }, [q, filters.q, onQuery]);
 
   const chips = facets.flatMap((f) => filters[f].map((v) => ({ f, v })));
-  const active = activeCount({ ...filters, owner: facets.includes("owner") ? filters.owner : [] });
+  const active = activeCount({
+    ...filters,
+    owner: facets.includes("owner") ? filters.owner : [],
+  });
 
   // A removed chip disappears: once the list has re-rendered, move focus to the chip now in
   // its place, else to the search box, so focus never falls back to the page (D-042).
@@ -86,7 +89,7 @@ export function FilterBar({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && onQuery(q)}
             placeholder="Search order, product, part, PO or supplier"
-            className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base placeholder:text-muted-foreground"
+            className="h-11 w-full rounded-md border border-input bg-background pl-10 pr-3 text-base placeholder:text-muted-foreground"
             data-testid="inbox-search"
           />
         </label>
@@ -108,7 +111,7 @@ export function FilterBar({
                   data-chip
                   onClick={() => removeChip(i, c.f, c.v)}
                   aria-label={`Remove filter ${FACET_LABEL[c.f]}: ${c.v}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card py-1 pl-3 pr-2 text-base hover:bg-muted"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-input bg-background py-1 pl-3 pr-2 text-base hover:bg-raised"
                 >
                   <span className="text-muted-foreground">{FACET_LABEL[c.f]}:</span> {c.v}
                   <X aria-hidden className="size-4" />
@@ -126,7 +129,7 @@ export function FilterBar({
               searchRef.current?.focus();
             }}
             aria-label={`Remove search: ${filters.q}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card py-1 pl-3 pr-2 text-base hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-full border border-input bg-background py-1 pl-3 pr-2 text-base hover:bg-raised"
           >
             <span className="text-muted-foreground">Search:</span> {filters.q}
             <X aria-hidden className="size-4" />
@@ -157,10 +160,7 @@ function FacetMenu({ facet, rows, filters, onChange }: { facet: Facet; rows: Inb
   return (
     <Popover>
       <PopoverTrigger
-        className={cn(
-          "inline-flex h-11 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-base hover:bg-muted",
-          sel.length > 0 && "border-info bg-info-soft font-semibold",
-        )}
+        className={cn("inline-flex h-11 items-center gap-1.5 rounded-md border border-input bg-background px-3 text-base hover:bg-raised", sel.length > 0 && "border-info bg-info-soft font-semibold")}
         aria-label={`${FACET_LABEL[facet]} filter${sel.length ? `, ${sel.length} chosen` : ""}`}
         data-facet={facet}
       >
@@ -176,13 +176,8 @@ function FacetMenu({ facet, rows, filters, onChange }: { facet: Facet; rows: Inb
           <ul className="max-h-80 overflow-y-auto">
             {counts.map((c) => (
               <li key={c.key}>
-                <label className={cn("flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-2 text-base hover:bg-muted", c.parts === 0 && !c.selected && "text-muted-foreground")}>
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[var(--info)]"
-                    checked={c.selected}
-                    onChange={() => onChange(c.selected ? sel.filter((v) => v !== c.key) : [...sel, c.key])}
-                  />
+                <label className={cn("flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-2 text-base hover:bg-raised", c.parts === 0 && !c.selected && "text-muted-foreground")}>
+                  <input type="checkbox" className="size-4 accent-[var(--info)]" checked={c.selected} onChange={() => onChange(c.selected ? sel.filter((v) => v !== c.key) : [...sel, c.key])} />
                   <span className="min-w-0 flex-1">{c.key}</span>
                   <span className="tabular text-sm text-muted-foreground">{units(c.parts)}</span>
                 </label>

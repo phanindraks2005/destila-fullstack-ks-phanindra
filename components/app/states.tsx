@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function ErrorState({ title = "This could not be loaded", message, className, heading }: { title?: string; message: string; className?: string; heading?: "h1" | "h2" }) {
   const Title = heading ?? "p";
   return (
-    <div role="alert" className={cn("flex max-w-2xl gap-4 rounded-[10px] border border-bad/30 bg-bad-soft p-6", className)}>
+    <div role="alert" className={cn("flex max-w-2xl gap-4 rounded-xl border border-bad/40 bg-bad-soft p-6", className)}>
       <AlertCircle aria-hidden className="mt-0.5 size-6 shrink-0 text-bad" />
       <div>
         <Title className="text-lg font-semibold">{title}</Title>
@@ -20,7 +20,7 @@ export function ErrorState({ title = "This could not be loaded", message, classN
 export function EmptyState({ title, message, children, heading }: { title: string; message: string; children?: React.ReactNode; heading?: "h1" | "h2" }) {
   const Title = heading ?? "p";
   return (
-    <div className="flex max-w-2xl gap-4 rounded-[10px] border border-dashed border-border p-6">
+    <div className="flex max-w-2xl gap-4 rounded-xl border border-dashed border-hairline-strong bg-card p-6">
       <Inbox aria-hidden className="mt-0.5 size-6 shrink-0 text-muted-foreground" />
       <div>
         <Title className="text-lg font-semibold">{title}</Title>
@@ -36,22 +36,23 @@ export function PageSkeleton({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-live="polite">
       <p className="sr-only">{label}</p>
-      <div className="flex items-end gap-8">
-        <Skeleton className="h-36 w-72" />
-        <div className="flex-1 space-y-3 pb-2">
+      {/* The shape of a screen in v2: a hero card, four tiles, two cards side by side. */}
+      <div className="panel flex items-center gap-8 rounded-2xl p-8">
+        <Skeleton className="size-48 rounded-full" />
+        <div className="flex-1 space-y-3">
           <Skeleton className="h-9 w-3/4" />
           <Skeleton className="h-6 w-1/2" />
+          <Skeleton className="mt-6 h-4 w-full" />
         </div>
       </div>
-      <Skeleton className="mt-8 h-7 w-full" />
-      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[5fr_7fr]">
-        <div className="space-y-4">
-          <Skeleton className="h-7 w-40" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-        <Skeleton className="h-[380px] w-full" />
+      <div className="mt-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-xl" />
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[7fr_5fr]">
+        <Skeleton className="h-[380px] rounded-xl" />
+        <Skeleton className="h-[380px] rounded-xl" />
       </div>
       <p className="mt-6 text-base text-muted-foreground">{label}</p>
     </div>
