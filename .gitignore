@@ -52,5 +52,12 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 
-# local tool config (Claude desktop preview)
-/.claude/launch.json
+# local tool and editor config
+/.claude/
+.vscode/
+.idea/
+Thumbs.db
+
+# never commit data exports or archives
+*.csv
+*.zip
