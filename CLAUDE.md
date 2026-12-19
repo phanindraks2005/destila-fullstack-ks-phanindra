@@ -28,7 +28,7 @@ npm run score -- --asOf 2026-12-15 --month 2026-12      # score, range, greedy 1
 npm run score -- --asOf 2026-11-01 --month 2026-11      # same, plus predicted vs what November really built
 npm run backtest                                        # every table in docs/03_BACKTEST.md, from scratch (~20 s)
 npm run score -- --source csv ...                       # same, straight from data/ (no database)
-npm test                                                # Vitest (golden real-data tests skip without data/)
+npm test                                                # Vitest; needs data/ (without it 4 test files fail to load, 94 tests pass)
 npm run dev                                             # the screens at http://localhost:3000 (pre-warms December at start)
 npm run e2e                                             # Playwright: smoke per screen, totals add up, drill/Back, screenshots
 PW_CHANNEL=chrome npm run e2e                           # same, with the installed Chrome (else: npx playwright install chromium)

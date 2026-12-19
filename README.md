@@ -1,6 +1,6 @@
 # Destila · Plan Readiness Score
 
-A kitchen-appliance factory plans what to build each day. This app answers two questions for the month's final plan: **how much of it will really be built on time**, and **what to chase first to raise that**. It reads the factory's orders, plan, purchase orders, receipts, quality checks and builds as they were known on a chosen date, works out every plan line's chance of being built on time from how each supplier really behaves, and turns that into one number, the reasons behind it, and a short, owned action plan. "Today" in the data is 15 December 2026.
+A kitchen-appliance factory plans what to build each day. This app says **how much of the month's final plan will really be built on time** and **what to chase first to raise that**, as known on any chosen date ("today" in the data is 15 December 2026).
 
 **December, as of 15 Dec: about 25% of the plan will be built on time (24.6%, likely 23–27%).** That is about 6,150 of 24,950 planned units, and ₹17.1 crore of the plan's ₹22.8 crore is not expected on time. Five actions, starting with "Chase Sunrise Glass Works to ship PO-4827 now", take it to 30.9%.
 
@@ -126,12 +126,12 @@ Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn
 ## Tests
 
 ```bash
-npm test                                  # 135 unit tests (Vitest); the real-data ones skip without data/
+npm test                                  # 135 unit tests (Vitest); needs data/ (without it 4 test files fail to load; the other 94 tests pass)
 npm run e2e                               # 91 browser tests (Playwright, incl. axe on 24 views); starts the dev server if none is running
 PW_CHANNEL=chrome npm run e2e             # same, with your installed Chrome (else run: npx playwright install chromium)
 E2E_BASE_URL=http://localhost:3000 npm run e2e   # against an app already running, e.g. the Docker one
 npm run backtest                          # every back-test table, from scratch (about 20 s)
-npm run typecheck && npm run lint && npm run build   # the build needs no database
+npx next typegen && npm run typecheck && npm run lint && npm run build   # typegen writes the route types a fresh clone lacks; the build needs no database
 ```
 
 The e2e tests check each screen loads with its sentence, that totals add up on screen (month = ring = calendar days), the drill-down and Back, keyboard focus, the inbox's filters, search, URL state and count-once totals, and they re-take the screenshots in `docs/screenshots/`.
@@ -150,7 +150,7 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 | [PHASE_1 … 6_REPORT.md](docs/PHASE_6_REPORT.md) | One report per phase |
 | [design-v3/DESIGN.md](docs/design-v3/DESIGN.md), [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | The approved visual design (v3; earlier directions: UI_DIRECTION.md, UI_DIRECTION_V2.md); the WCAG 2.1 AA audits |
 | [UI_V3_REPORT.md](docs/UI_V3_REPORT.md), [AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | The current UI, screen by screen; the final pre-submission audit |
-| [VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | The 5-minute walkthrough |
+| [VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | The script for the 5-minute video walkthrough |
 
 ## How this was built
 
