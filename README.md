@@ -152,6 +152,12 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 | [UI_V3_REPORT.md](docs/UI_V3_REPORT.md), [AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | The current UI, screen by screen; the final pre-submission audit |
 | [VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | The 5-minute walkthrough |
 
+## How this was built
+
+- **In phases, with AI.** Claude (chat) did planning, architecture, design mockups, each phase's prompt, and a review of every phase against the raw CSVs. Claude Code (this repo's sessions, see [CLAUDE.md](CLAUDE.md)) wrote the code, tests and docs.
+- **I set the direction,** made the decisions and approved every phase before the next one started.
+- **Where the AI was wrong and how it was caught** is in [DECISIONS.md](docs/DECISIONS.md): for example D-002 (repeated builds are real), D-009 (parts on one PO do not arrive on the "same truck") and D-029 (chase lead time).
+
 ## Known limits
 
 - **About 1.5 test months.** The November error (+1.4 points) is within one month's noise; what the back-test shows is that the steady optimism is gone.
@@ -168,3 +174,7 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 - Put line capacity into the what-if and the action plan (it is only in the back-test today).
 - Feed the inbox's stages back into the score as a cross-check, and flag where the two disagree.
 - A phone layout for buyers on the floor.
+
+---
+
+Built by K S Phanindra for the Destila Full Stack Engineer take-home, December 2026. All rights reserved. The take-home data is not included and must not be published.
