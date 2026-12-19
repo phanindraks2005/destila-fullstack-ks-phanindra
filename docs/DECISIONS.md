@@ -407,6 +407,8 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 
 ## D-038 · Cache pre-warm in `instrumentation.ts`
 
+> **Status (v1.2.2):** Fixed in D-082: the caches live on `globalThis`, so the pre-warm and the routes share them.
+
 > **Status (final audit, D-081):** Still the design, but see D-078: in a production server the pre-warm fills a different copy of the cache than the routes read, so it does not yet do what it says. A fix is proposed, not applied.
 
 - **Decision:** `register()` prepares December's score and action plan, then the three back-tests, when the server starts. It is skipped during `next build`, when `DATABASE_URL` is unset, and with `PREWARM=0`.
@@ -574,6 +576,8 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Impact:** For the six owners: Kavya Nair (step 5) and Arjun Bhatia (step 3) get the same supplier from both lists; Rohan Mehta (step 1) and Manish Gupta (step 7) differ and see the sentence; Anjali Verma and Tarun Joshi have no step in the plan. Pure helper `lib/inbox/score-action.ts`, 4 unit tests, and the My work e2e test checks the line, the gain and that the link lands on the same step. If the plan cannot be worked out, the inbox still opens without the line.
 
 ## D-053 · Docker start-up: stop early without data, say "Ready" only when it is
+
+> **Status (v1.2.2):** Its "Ready once `/api/score` answers" is superseded by D-082: Ready now waits for the score trend, the last thing the pre-warm warms.
 
 > **Status (final audit, D-081):** Still current. D-078 adds: the Ready line waits for the December score only, so the action plan, back-tests and trend can still be cold on the first page (see D-038's note).
 
@@ -789,6 +793,8 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 
 ## D-078 · Final audit: what was fixed, what waits for a yes, and why
 
+> **Status (v1.2.2):** the owner's answer: seven findings fixed (D-082), the rest known and deferred (D-083).
+
 - **Decision:** The audit (`docs/AUDIT_REPORT.md`) fixed only docs and submission files, and released them as tag **v1.2.1** from `master`. It changed no engine, API or UI behaviour. These code findings wait for the owner's yes:
   1. **High:** My work's Call first cards are about 48 px wide at ≥ 1,400 px, so supplier names read "N…". Fix: one card per row in the narrow column, retake screenshot 07, add an e2e check.
   2. **Medium:** the start-up pre-warm (D-038) fills a different copy of the module caches than the routes read. Fix: keep the caches on `globalThis`.
@@ -828,3 +834,46 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** 16 entries described the v1 or v2 look (Barlow, floor-tape yellow, dials, hatching, glows) or a Phase 2 rule as if it were current. A reviewer reading D-033 ("There is no dark theme") would think the docs and the app disagree.
 - **Alternatives:** Rewrite the old entries (loses why the project changed course); one "superseded" list at the end (a reader of D-033 would not see it).
 - **Impact:** Every entry has Decision, Why, Alternatives and Impact. Ids D-001 to D-081, unique and in order.
+
+---
+
+# Fixes after the audit (v1.2.2)
+
+## D-082 · Seven audit findings fixed: shared caches, a ready line that means ready, readable call lists
+
+- **Decision:** The owner approved seven of the audit's code findings (D-078). Each fix is the smallest that removes the problem:
+  1. **Caches shared with the pre-warm (8-1, Medium).** Every process-wide cache and the database handle live on `globalThis` through `processStore()` (`lib/server/store.ts`): the engine data, the prepared-score LRU, the plan memo, back-tests, data issues, trend points, the search index and the inbox rows.
+  2. **The Docker "Ready" line waits for the whole pre-warm (follows from 1).** `docker/entrypoint.sh` now polls `/api/score/trend` (warmed last) instead of `/api/score`. This supersedes D-053's "Ready once `/api/score` answers".
+  3. **My work's Call first (6-H1, High).** One card per row from 1,400 px, where the list sits beside it. Two per row only between `sm` and 1,399 px: `sm:max-[1399px]:grid-cols-2` replaces `sm:grid-cols-2 min-[1400px]:grid-cols-1`.
+  4. **"When to act" (6-1, Medium).** The action text wraps instead of being cut with "…" and a mouse-only tooltip.
+  5. **14 px for dates and days (6-3, Medium).** "needed 22 Dec" / "by 16 Dec" in When to act, "units on time after the steps above", the stage tiles' "N days stuck" and the days in stage in My work's list.
+  6. **Free stock wording (2-1, Low).** A part covered by free stock says "covered by free stock (46,050 pcs any order can use)" instead of "0 in stock for this order". Before the first snapshot it says "a bulk consumable, counted as always in stock" (D-025).
+  7. **Dates in plan reasons (2-2, Low)** read "First needed 22 Dec", not "2026-12-22". **My work's headline (6-5, Low)** has a space between its two sentences for screen readers.
+- **Why:**
+  - **Pre-warm.** Next bundles `instrumentation.ts` apart from the pages, so each bundle had its own module-level `Map`. Measured on the Docker build of v1.2, right after "Ready": first Overview 8.5 s, first action plan request 3.6 s, back-tests 4.0 s, trend 23.7 s. The pre-warm also opened a second database handle.
+  - **Ready line.** With the caches shared, the score is ready about 3-4 s after Next starts, so the old Ready line came out at about 5 s while the trend kept the CPU busy for about 20 s more. The first Overview then took 13.3 s (measured). Waiting for the trend puts Ready about 25 s after Next starts, and every first page then opens at once. After the fix: Overview 0.56 s, action plan 0.13 s, trend 0.015 s, chase 0.03 s, back-tests 0.02 s.
+  - **Call first.** The rule meant to give one card per row from 1,400 px never applied. Tailwind v4 writes arbitrary breakpoints (`min-[1400px]`) before the named ones (`sm`) in the CSS, checked in the built stylesheet, so `sm:grid-cols-2` won at every width above 640 px. At 1,440 and 1,920 px each card had about 48 px for the supplier's name ("N…").
+  - **The other four.** They are the brief's 10-second rule ("never cut off", 14 px for what matters on a projector) and the plain-words rule (a part with 46,050 free units is not "0 in stock").
+- **Alternatives:**
+  - Pre-warm: warm over HTTP from the start-up script (works only in Docker, not with `npm run dev`); drop the pre-warm (every first visitor waits).
+  - Ready line: print Ready early and let the trend finish behind it (measured: a 13 s first page).
+  - Call first: give the column a minimum width (the card would still wrap its meta line); list the order of CSS variants in a config (Tailwind v4 has no such switch).
+- **Impact:**
+  - No score, plan or back-test number moved: `npm run backtest` prints the same table rows, and `npm run score` gives 24.6% [23.1–26.6], 6,150 of 24,950, steps +682 … with the same totals.
+  - The reason text of plan steps changed in the API and the CLI (date format only). The action plan screen's regex that hides that sentence follows it.
+  - Same root cause, not fixed (D-083): the Suppliers header's 1,400 px layout and the Overview ring's 1,360 px margin also never apply. Both look as intended at every width tested, just not as written.
+  - Screenshots retaken from the Docker build. `e2e/v3-part2.spec.ts` gains a check that the first Call first card shows its whole supplier name at 1,440 px.
+
+## D-083 · Audit findings left as known and deferred for submission
+
+- **Decision:** The code is frozen for submission after v1.2.2. These findings stay as they are, listed in `docs/AUDIT_REPORT.md` under "Known, deferred":
+  - 3-9: Suppliers counts a PO line with two short deliveries as open (3 lines on 15 Dec); the engine treats it as closed (D-023).
+  - 2-3: the "not on any PO" gap is per order but is shown on each line without saying so.
+  - 2-4: a deep link to a cancelled order's line shows the general "not in the plan" sentence.
+  - 6-4 / 8-4: 9 unused shadcn primitives in `components/ui/`.
+  - 9-1: Docker publishes Postgres on all interfaces with the local password.
+  - 6-6: "the first five steps" is the literal 5 in three files.
+  - New in this round: the same Tailwind ordering (D-082) makes `min-[1400px]` lose to `sm` in the Suppliers header and `min-[1360px]` lose to `lg` in the Overview ring's margin. Both render as they did in the approved screenshots.
+- **Why:** The owner chose them as deferred. Each is Low: none changes a number, hides an answer or blocks a reviewer. Each fix would need its own screenshots and test run one day before the deadline. The two layout rules are harmless as they render, and "fixing" them would change two approved screens.
+- **Alternatives:** Fix them all (more change than the remaining time can review); drop them from the report (a reviewer could find them with no note that we knew).
+- **Impact:** None on the app. The report lists each with its proposed fix, so the next change starts from there.

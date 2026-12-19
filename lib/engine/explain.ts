@@ -2,7 +2,7 @@
  * Plain-English reasons a plan line loses units.
  * Written for a plant head: part names, PO numbers, supplier names, dates. No jargon.
  */
-import type { Snapshot, NoPoNeed } from "./asOf";
+import { UNLIMITED, type Snapshot, type NoPoNeed } from "./asOf";
 import type { Behaviour } from "./suppliers";
 import type { Reason } from "./types";
 import { shortDate } from "./dates";
@@ -68,7 +68,11 @@ export function describePartSupply(ec: ExplainContext, soId: string, rmCode: str
   }
   if (!bits.length) {
     const have = s.stock.get(soId)?.get(rmCode) ?? 0;
-    bits.push(`${have.toLocaleString("en-IN")} in stock for this order, nothing more on order`);
+    const free = s.freeStock.get(rmCode) ?? 0;
+    // Free stock (common parts any order can use) counts as supply (D-014): say so, never "0 in stock".
+    if (free >= UNLIMITED) bits.push(`a bulk consumable, counted as always in stock`);
+    else if (have === 0 && free > 0) bits.push(`covered by free stock (${free.toLocaleString("en-IN")} pcs any order can use), nothing more on order`);
+    else bits.push(`${have.toLocaleString("en-IN")} in stock for this order${free > 0 ? `, plus ${free.toLocaleString("en-IN")} free stock` : ""}, nothing more on order`);
   }
   return `${name}: ${bits.join("; ")}.`;
 }

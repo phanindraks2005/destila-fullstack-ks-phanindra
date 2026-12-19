@@ -32,15 +32,16 @@ else
   echo "[start] 2/3 SEED_ON_START is not true: keeping the data already in the database"
 fi
 
-echo "[start] 3/3 starting the app and working out December's score (a few seconds)"
+echo "[start] 3/3 starting the app and working out December's score, plan and trend (under a minute)"
 node node_modules/next/dist/bin/next start -p "$PORT" -H 0.0.0.0 &
 APP_PID=$!
 # Stop the app cleanly when Docker stops the container.
 trap 'kill -TERM "$APP_PID" 2>/dev/null; wait "$APP_PID"; exit 0' TERM INT
 
-# "Ready" only once the December score answers: the first page then opens at once.
+# "Ready" only once the pre-warm is done: December's score, action plan, back-tests and score trend
+# (the trend is warmed last, D-082). Before that the pre-warm keeps the CPU busy and a first page waits.
 i=0
-until wget -q -O /dev/null "http://127.0.0.1:${PORT}/api/score?asOf=2026-12-15&month=2026-12" 2>/dev/null; do
+until wget -q -O /dev/null "http://127.0.0.1:${PORT}/api/score/trend?asOf=2026-12-15&month=2026-12" 2>/dev/null; do
   if ! kill -0 "$APP_PID" 2>/dev/null; then
     echo "[start] the app stopped while starting; see the lines above"
     exit 1

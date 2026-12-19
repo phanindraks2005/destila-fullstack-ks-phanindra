@@ -246,7 +246,7 @@ function StageMap({ stats, selected, onToggle }: { stats: StageStat[]; selected:
                     <span className="sr-only"> {x.parts === 1 ? "problem" : "problems"}, </span>
                     <span className="text-sm">{value}</span>
                     <span className="sr-only">, </span>
-                    <span className="text-[13px] text-faint">{plural(x.typicalDays, "day")} stuck</span>
+                    <span className="text-sm text-faint">{plural(x.typicalDays, "day")} stuck</span>
                     <span className="sr-only">{hot ? ", the biggest stage" : ""}. List them.</span>
                     <span aria-hidden className="mt-2 block h-[3px] w-full rounded-[2px] bg-border">
                       <span className={cn("block h-full rounded-[2px]", hot ? "bg-urgent" : "bg-seg-risk")} style={{ width: `${(x.parts / max) * 100}%` }} />
@@ -405,6 +405,7 @@ function MyWork({ rows, shown, owner, s, roles, planSteps }: { rows: InboxRow[];
                 {plural(t.parts, "problem")} {t.parts === 1 ? "waits" : "wait"} on you. {t.critical === 0 ? "None is critical." : `${t.critical} ${t.critical === 1 ? "is" : "are"} critical.`}
                 {calls[0] && (
                   <>
+                    {" "}
                     <br />
                     <span className="text-good">Call {calls[0].vendor} first.</span>
                   </>

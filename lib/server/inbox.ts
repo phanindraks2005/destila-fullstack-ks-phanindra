@@ -7,15 +7,16 @@ import { asc } from "drizzle-orm";
 import { valueChainInbox } from "../db/schema";
 import { toInboxRows, type InboxRow } from "../inbox/model";
 import { getDb, loadEngineData } from "./engine-cache";
+import { processStore } from "./store";
 
-let inbox: Promise<InboxRow[]> | null = null;
+const state = processStore("inbox", () => ({ rows: null as Promise<InboxRow[]> | null }));
 
 export function getInbox(): Promise<InboxRow[]> {
-  inbox ??= (async () => {
+  const inbox = (state.rows ??= (async () => {
     const [db, data] = await Promise.all([getDb(), loadEngineData()]);
     const raw = await db.select().from(valueChainInbox).orderBy(asc(valueChainInbox.sourceLine));
     return toInboxRows(raw, new Map(data.products.map((p) => [p.productCode, p.name])), data.productionPlan);
-  })();
-  inbox.catch(() => (inbox = null));
+  })());
+  inbox.catch(() => (state.rows = null));
   return inbox;
 }

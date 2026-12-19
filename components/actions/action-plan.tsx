@@ -151,7 +151,7 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
                       )}
                     </p>
                     <Expandable lines={2} className="mt-1 text-sm text-muted-foreground">
-                      {s.reason.replace(/ First needed \d{4}-\d{2}-\d{2}(; already late, act today)?\.$/, "")}
+                      {s.reason.replace(/ First needed \d{1,2} [A-Za-z]{3,4}(; already late, act today)?\.$/, "")}
                     </Expandable>
                     <p className="mt-1.5 flex items-center gap-2 text-sm text-faint">
                       <Initials name={s.ownerName} size="sm" />
@@ -165,7 +165,7 @@ export function ActionPlan({ plan, highlight = 5 }: { plan: ChasePlan; highlight
                       <span className="font-mono text-xl text-good" data-gain="after">
                         {signedUnits(s.gainUnits)}
                       </span>
-                      <span className="block text-xs text-faint">units on time after the steps above</span>
+                      <span className="block text-sm text-faint">units on time after the steps above</span>
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       Alone: <span className="font-semibold text-foreground" data-gain="alone">{signedUnits(s.singleGainUnits)}</span> · {rupees(s.gainValue)}
@@ -229,10 +229,9 @@ function WhenToAct({ steps, asOf, k }: { steps: Step[]; asOf: string; k: number 
                       <span className="sr-only">Step </span>
                       {String(s.n).padStart(2, "0")}
                     </a>
-                    <span className="truncate" title={shortActionText(s)}>
-                      {shortActionText(s)}
-                    </span>
-                    <span className="whitespace-nowrap text-xs text-faint">{u === "late" || u === "today" ? `needed ${day(s.neededBy)}` : `by ${day(s.actBy)}`}</span>
+                    {/* Wraps instead of cutting off: the PO id at the end is the part a buyer needs (D-082). */}
+                    <span className="min-w-0 break-words">{shortActionText(s)}</span>
+                    <span className="whitespace-nowrap text-sm text-faint">{u === "late" || u === "today" ? `needed ${day(s.neededBy)}` : `by ${day(s.actBy)}`}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,23 @@
 # Changelog
 
+## Approved audit fixes (v1.2.2)
+
+Seven of the audit's findings, approved by the owner (D-082). The rest are known and deferred (D-083, listed in `docs/AUDIT_REPORT.md`). The code is frozen for submission after this.
+
+- **Faster first pages.** The caches now live on `globalThis` (`lib/server/store.ts`), so the start-up pre-warm fills the same caches the pages read. Docker's "Ready" now waits for the whole pre-warm, about 25 s after Next starts. First loads right after Ready: Overview 8.5 s → 0.56 s, score trend 23.7 s → 0.015 s, action plan request 3.6 s → 0.03 s, back-tests 4.0 s → 0.02 s.
+- **My work's Call first** shows one full-width card per row from 1,400 px, so supplier names are no longer cut to "N…". Cause: a Tailwind breakpoint-ordering trap.
+- **Action plan:** "When to act" wraps instead of cutting off PO ids; its dates are 14 px; reasons say "First needed 22 Dec", not an ISO date.
+- **14 px** for "N days stuck" on the inbox stage tiles and for the days in stage in My work.
+- **Drill-down:** a part covered by free stock says so ("covered by free stock (46,050 pcs any order can use)"), not "0 in stock for this order".
+- **Screen readers:** My work's headline has a space between its two sentences.
+- **Checked:**
+  - 135 unit tests pass.
+  - The back-test prints the same table rows; the score and plan numbers are unchanged.
+  - Typecheck, lint, and the build with no database pass.
+  - `docker compose down`, then `up --build`.
+  - 90 browser tests against Docker, plus a new one: the first Call first card shows its whole name at 1,440 and 1,920 px. It fails on the old layout (cards 157 px wide, every name cut).
+  - Screenshots retaken from the Docker build: action plan, inbox and My work, both themes.
+
 ## Final audit (v1.2.1)
 
 Docs and submission files only: no engine, API or UI behaviour changed. Full report: `docs/AUDIT_REPORT.md`; decisions D-078 to D-081.

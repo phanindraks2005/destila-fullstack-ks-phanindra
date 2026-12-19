@@ -375,7 +375,7 @@ function toAction(prep: Prepared, c: Candidate, gainUnits: number, gainValue: nu
     neededBy: fromDay(c.neededByDay),
     actBy: fromDay(Math.max(actByDay, s.asOfDay)),
     ordersAffected: orders,
-    reason: `${why}${extra} First needed ${fromDay(c.neededByDay)}${late ? "; already late, act today" : ""}.`,
+    reason: `${why}${extra} First needed ${shortDate(c.neededByDay)}${late ? "; already late, act today" : ""}.`,
     actLate: late,
     partName: part || null,
     vendorName: vendorName || null,

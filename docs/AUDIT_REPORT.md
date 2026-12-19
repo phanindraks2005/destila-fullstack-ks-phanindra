@@ -2,7 +2,7 @@
 
 A last check of the whole submission, done as a strict Destila reviewer would. It started from tag **v1.2** (commit `8237add`) on a branch `audit`. Every claim below was checked again against the raw CSVs, a fresh clone running in Docker, or the code. No doc's number was taken on trust.
 
-**Rules for this audit:** typos, wrong or stale numbers in docs, broken links and submission-file mistakes were fixed on the spot. Anything that changes engine, API or UI behaviour is listed with a proposed fix and **left unchanged** until the owner says yes. The release with the doc fixes is tag **v1.2.1** (D-078).
+**Rules for this audit:** typos, wrong or stale numbers in docs, broken links and submission-file mistakes were fixed on the spot. Anything that changes engine, API or UI behaviour is listed with a proposed fix and **left unchanged** until the owner says yes. The release with the doc fixes is tag **v1.2.1** (D-078). The owner then approved seven code fixes, released as **v1.2.2** (next section, D-082); the rest are known and deferred (D-083).
 
 ## Summary
 
@@ -20,7 +20,62 @@ A last check of the whole submission, done as a strict Destila reviewer would. I
 | 10 | Submission pack | Owner TODOs remain | 8 | 5 | 0 (3 are owner TODOs) |
 | 11 | DECISIONS.md | 77 ids unique and in order; 16 entries superseded and 6 with outdated numbers or claims, none marked; 11 without alternatives; 1 wrong reference | 34 | 34 | 0 (the 2 code items are counted in area 8) |
 
+The "Waiting for approval" column is as the audit left it (v1.2.1). The owner's answer is in the next section: 7 fixed in v1.2.2, the rest known and deferred.
+
 **Severity count:** Critical 0 in the code. **High 1** (My work's Call first cards at ≥ 1,400 px), plus 2 High **owner TODOs** (video, AI transcripts). Medium 4, Low the rest.
+
+## After the audit: v1.2.2
+
+The owner approved seven code fixes and deferred the rest (D-082, D-083). The code is frozen for submission after this.
+
+**Fixed in v1.2.2:**
+
+| Finding | Severity | Fix |
+|---|---|---|
+| 6-H1 My work's Call first cards cut to "N…" at ≥ 1,400 px | High | One card per row from 1,400 px (`sm:max-[1399px]:grid-cols-2`). Cause: Tailwind v4 writes `min-[1400px]` before `sm` in the CSS, so the old rule never applied. Screenshot 07 retaken; an e2e check asserts the first card's whole name shows at 1,440 px |
+| 8-1 Pre-warm filled a different cache than the pages read | Medium | All process caches and the database handle on `globalThis` (`lib/server/store.ts`). The Docker "Ready" line now waits for the trend, the last thing warmed (`docker/entrypoint.sh`) |
+| 6-1 "When to act" cut PO ids at 1,280 px | Medium | The action text wraps |
+| 6-3 Dates and days in 12-13 px | Medium | 14 px: When to act's "needed …" / "by …", "units on time after the steps above", "N days stuck" on the stage tiles, days in stage in My work |
+| 2-1 Free stock read as "0 in stock for this order" | Low | "covered by free stock (46,050 pcs any order can use)" (or "a bulk consumable, counted as always in stock" before the first snapshot) |
+| 2-2 ISO date in plan reasons | Low | "First needed 22 Dec" |
+| 6-5 No space between the My work headline's sentences | Low | `{" "}` before the line break |
+
+**First loads right after "Ready"** (Docker, production build, this machine; v1.2 from the fresh clone in section 8, v1.2.2 from `docker compose down` then `up --build` on the release commit):
+
+| | v1.2 (before) | v1.2.2 (after) |
+|---|---|---|
+| When "Ready" prints | once `/api/score` answered from the route's own copy of the cache (a second score run), while the pre-warm's trend ran until 46 s | once the pre-warm is done: score and plan at 4.3 s, back-tests 6.9 s, trend 25.0 s after Next starts |
+| Overview `/` | 8.5 s | 0.56 s |
+| Action plan `/actions` | not measured (its plan was cold: `GET /api/chase` 3.6 s) | 0.13 s (`/api/chase` 0.03 s) |
+| Score trend `GET /api/score/trend` | 23.7 s | 0.015 s |
+| Back-tests `GET /api/backtest` | 4.0 s | 0.02 s |
+
+An intermediate build that printed Ready as soon as the score answered (about 5 s after Next started) gave a **13.3 s** first Overview: the trend was still being worked out and held the CPU. That is why Ready now waits for it.
+
+**Checks on v1.2.2:**
+- `npm test`: 135 passed.
+- `npm run backtest`: every table row identical to before.
+- `npm run score`: 24.6% [23.1–26.6], the same plan.
+- typecheck and lint pass; `npm run build` with no `.env`: pass.
+- `docker compose down` then `up --build`: Ready.
+- `npm run e2e` against that Docker app: 90 passed, plus the new Call first check (91 in all).
+- Screenshots retaken from it: 03, 06, 07 and v3 04, 08, 09 in both themes.
+- In the browser at 1,280 px: no cut-off text on the action plan and no ISO date.
+- PL-00372 reads "LED lamp 2W: covered by free stock (46,050 pcs any order can use), nothing more on order."
+
+### Known, deferred
+
+Left as they are for submission (D-083). Each is Low and changes no number:
+
+| # | What | Proposed fix |
+|---|---|---|
+| 3-9 | Suppliers counts a PO line with two short deliveries as open and overdue (3 lines on 15 Dec); the engine treats it as closed (D-023) | Treat it as closed in `openLines()`, or say so under the table |
+| 2-3 | The "not on any PO" gap is per order but shows on each line | Add "for the whole order" |
+| 2-4 | A deep link to a cancelled order's line shows the general "not in the plan" sentence | Say the order is cancelled |
+| 6-4 / 8-4 | 9 unused shadcn primitives in `components/ui/` | Delete them |
+| 9-1 | Docker publishes Postgres on all interfaces with the local password | Publish on 127.0.0.1 only |
+| 6-6 | "The first five steps" is the literal 5 in three files | One shared constant |
+| 6-7 (new) | The same Tailwind ordering makes `min-[1400px]` lose to `sm` in the Suppliers header, and `min-[1360px]` lose to `lg` in the Overview ring's margin. Both render as in the approved screenshots, just not as their classes say | Closed ranges, as in My work |
 
 ---
 
