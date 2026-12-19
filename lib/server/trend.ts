@@ -16,9 +16,11 @@ import { prepare, scoreOf } from "../engine";
 import type { ScoreResult } from "../engine/types";
 import { trendDays, type Trend, type TrendPoint } from "../ui/trend";
 import { getPrepared, loadEngineData } from "./engine-cache";
+import { processStore } from "./store";
 
-const points = new Map<string, Promise<TrendPoint>>();
-const trends = new Map<string, Promise<Trend>>();
+// Shared with the pre-warm in instrumentation.ts (a separate bundle): see store.ts.
+const points = processStore("trendPoints", () => new Map<string, Promise<TrendPoint>>());
+const trends = processStore("trends", () => new Map<string, Promise<Trend>>());
 
 const pointOf = (date: string, r: ScoreResult): TrendPoint => ({ date, score: r.tree.score, low: r.tree.scoreRange.p10, high: r.tree.scoreRange.p90 });
 const yieldToServer = () => new Promise<void>((resolve) => setImmediate(resolve));

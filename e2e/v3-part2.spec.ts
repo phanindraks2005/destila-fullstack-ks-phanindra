@@ -172,3 +172,20 @@ test("no hatching or stripes are left on any screen", async ({ page }) => {
     expect(striped, path).toBe(0);
   }
 });
+
+test("My work: the Call first cards show each supplier's whole name at 1,440 and 1,920 px (D-082)", async ({ page }) => {
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/inbox?${VIEW}&mode=work&owner=Rohan+Mehta`);
+    const cards = page.getByTestId("call-first").locator("> li");
+    await expect(cards).toHaveCount(5);
+    await expect(cards.nth(1)).toBeVisible();
+    // One card per row beside the list: each is as wide as the column.
+    const boxes = await Promise.all([0, 1].map(async (i) => (await cards.nth(i).boundingBox())!));
+    expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+    expect(boxes[0].width).toBeGreaterThan(300);
+    // No name is cut off with "…".
+    const cut = await cards.locator("span.truncate").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    expect(cut).toEqual([]);
+  }
+});

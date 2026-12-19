@@ -42,7 +42,9 @@ export function CallFirst({ rows, onPick, picked = [] }: { rows: InboxRow[]; onP
         <p className="mt-3 text-sm text-muted-foreground">No supplier to call: none of these problems has a PO with a supplier yet.</p>
       ) : (
         <>
-          <ol className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 min-[1400px]:grid-cols-1" data-testid="call-first">
+          {/* One card per row beside the list (from 1,400 px). Two per row only between sm and 1,400 px, where
+              the list sits below. A closed range: Tailwind emits min-[1400px] before sm, so sm would win (D-082). */}
+          <ol className="mt-2.5 grid grid-cols-1 gap-2 sm:max-[1399px]:grid-cols-2" data-testid="call-first">
             {shown.map((c, i) => {
               const sel = picked.includes(c.vendor);
               const value = c.unknownProducts === c.products ? "value unknown" : crore(c.valueAtRisk);
@@ -175,7 +177,7 @@ export function UrgentList({ rows, children }: { rows: InboxRow[]; children?: Re
                     </td>
                     <td>
                       <span className={cn(cell, "block text-[13px]")}>{STAGE_SHORT[r.stage]}</span>
-                      <span className="block text-xs text-urgent">{plural(r.daysInStage, "day")}</span>
+                      <span className="block text-sm text-urgent">{plural(r.daysInStage, "day")}</span>
                     </td>
                     <td className="text-right">
                       {r.vendor ? (

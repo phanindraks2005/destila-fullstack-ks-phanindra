@@ -28,7 +28,7 @@ Docker Desktop (or another Docker engine) must be running. Wait for this line, a
  Ready: open http://localhost:3000
 ```
 
-It starts Postgres 16, applies the migrations, loads and cleans the CSVs (865 data problems found, each logged), works out December's score, then says Ready. Every start reloads the CSVs, so it is always safe to run again. To start from an empty database: `docker compose down -v`.
+It starts Postgres 16, applies the migrations, loads and cleans the CSVs (865 data problems found, each logged), works out December's score, action plan, back-tests and score trend (about 25 s), then says Ready, so every first page opens at once. Every start reloads the CSVs, so it is always safe to run again. To start from an empty database: `docker compose down -v`.
 
 - **Ports:** the app is on 3000, Postgres on 5432. If either is taken: `APP_PORT=3001 DB_PORT=5433 docker compose up --build` (PowerShell: `$env:APP_PORT=3001; $env:DB_PORT=5433; docker compose up --build`).
 - **No `data/` folder?** The app container stops at once and says how to fix it.
@@ -127,7 +127,7 @@ Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn
 
 ```bash
 npm test                                  # 135 unit tests (Vitest); the real-data ones skip without data/
-npm run e2e                               # 90 browser tests (Playwright, incl. axe on 24 views); starts the dev server if none is running
+npm run e2e                               # 91 browser tests (Playwright, incl. axe on 24 views); starts the dev server if none is running
 PW_CHANNEL=chrome npm run e2e             # same, with your installed Chrome (else run: npx playwright install chromium)
 E2E_BASE_URL=http://localhost:3000 npm run e2e   # against an app already running, e.g. the Docker one
 npm run backtest                          # every back-test table, from scratch (about 20 s)

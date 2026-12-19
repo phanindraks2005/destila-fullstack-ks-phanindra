@@ -13,9 +13,10 @@ import { buildOverview } from "../ui/overview";
 import { day, plural, units } from "../ui/format";
 import type { SearchEntry } from "../ui/search";
 import { getChasePlan, getPrepared } from "./engine-cache";
+import { processStore } from "./store";
 
 const MAX_CACHED = 4;
-const cache = new Map<string, Promise<SearchEntry[]>>();
+const cache = processStore("search", () => new Map<string, Promise<SearchEntry[]>>());
 
 export function getSearchIndex(asOf: string, month: string): Promise<SearchEntry[]> {
   const key = `${asOf}|${month}`;

@@ -10,18 +10,24 @@ import type { EngineData, EngineParams } from "../engine/types";
 import { chasePlan, prepare, paramsKey, withDefaults, type ChasePlan, type Prepared } from "../engine";
 import { backtest, reliability, type BacktestResult, type ReliabilityRow } from "../engine/backtest";
 import { dataIssues } from "../db/schema";
+import { processStore } from "./store";
 
-let handle: Promise<DbHandle> | null = null;
-let data: Promise<EngineData> | null = null;
+/** Shared with the pre-warm in instrumentation.ts (a separate bundle): see store.ts. */
+const state = processStore("engine", () => ({
+  handle: null as Promise<DbHandle> | null,
+  data: null as Promise<EngineData> | null,
+  backtests: null as Promise<BacktestCase[]> | null,
+  issues: null as Promise<IssueRow[]> | null,
+}));
 
 export function loadEngineData(): Promise<EngineData> {
-  data ??= (async () => {
-    handle ??= connect();
-    return queryEngineData((await handle).db);
-  })();
+  const data = (state.data ??= (async () => {
+    state.handle ??= connect();
+    return queryEngineData((await state.handle).db);
+  })());
   data.catch(() => {
-    data = null; // retry on the next request if the DB was not ready
-    handle = null;
+    state.data = null; // retry on the next request if the DB was not ready
+    state.handle = null;
   });
   return data;
 }
@@ -33,7 +39,7 @@ export async function hasPlan(month: string): Promise<boolean> {
 
 /** Prepared scores per (asOf, month, params). Small LRU: each entry holds the simulation runs. */
 const MAX_CACHED = 8;
-const cache = new Map<string, Promise<Prepared>>();
+const cache = processStore("prepared", () => new Map<string, Promise<Prepared>>());
 
 export function getPrepared(asOf: string, month: string, params: Partial<EngineParams> = {}): Promise<Prepared> {
   const p = withDefaults(params);
@@ -56,7 +62,7 @@ export function getPrepared(asOf: string, month: string, params: Partial<EngineP
 // ---------------------------------------------------------------------------------
 
 
-const planMemo = new WeakMap<object, Map<number, ChasePlan>>();
+const planMemo = processStore("plans", () => new WeakMap<object, Map<number, ChasePlan>>());
 
 /** The greedy action plan for a prepared month, computed once per (prepared score, steps). */
 export async function getChasePlan(asOf: string, month: string, steps = 10, params: Partial<EngineParams> = {}): Promise<ChasePlan> {
@@ -81,17 +87,15 @@ const CASES = [
   { label: "November", role: "test", asOf: "2026-11-01", month: "2026-11", linesBefore: undefined },
   { label: "1-14 December", role: "test", asOf: "2026-12-01", month: "2026-12", linesBefore: "2026-12-15" },
 ] as const;
-let backtests: Promise<BacktestCase[]> | null = null;
-
 export function getBacktests(): Promise<BacktestCase[]> {
-  backtests ??= loadEngineData().then((d) =>
+  const backtests = (state.backtests ??= loadEngineData().then((d) =>
     CASES.map((c) => {
       const { lines, orders: _orders, ...rest } = backtest(d, c.asOf, c.month, {}, { linesBefore: c.linesBefore });
       void _orders;
       return { label: c.label, role: c.role, result: rest, reliability: reliability(lines) };
     }),
-  );
-  backtests.catch(() => (backtests = null));
+  ));
+  backtests.catch(() => (state.backtests = null));
   return backtests;
 }
 
@@ -107,18 +111,17 @@ export interface IssueRow {
 
 /** The database handle (opened once per process). */
 export async function getDb(): Promise<DbHandle["db"]> {
-  handle ??= connect();
-  return (await handle).db;
+  state.handle ??= connect();
+  return (await state.handle).db;
 }
 
 /** Every row of data_issues (a few thousand), read once. */
-let issues: Promise<IssueRow[]> | null = null;
 export function getDataIssues(): Promise<IssueRow[]> {
-  issues ??= (async () => {
-    handle ??= connect();
-    return (await handle).db.select().from(dataIssues).orderBy(dataIssues.id);
-  })();
-  issues.catch(() => (issues = null));
+  const issues = (state.issues ??= (async () => {
+    state.handle ??= connect();
+    return (await state.handle).db.select().from(dataIssues).orderBy(dataIssues.id);
+  })());
+  issues.catch(() => (state.issues = null));
   return issues;
 }
 

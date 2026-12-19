@@ -1,11 +1,12 @@
 # CLAUDE.md
 
-**Status: v1.2 = UI v3 (parts 1 and 2) merged into master: the approved design in docs/design-v3/ on every screen, plus Ctrl K search and the Suppliers screen (presentation only; engine numbers unchanged; docs/UI_V3_REPORT.md). v1.2.1 = v1.2 + the final audit's doc fixes (docs/AUDIT_REPORT.md, D-078 to D-081; code findings wait for approval). v1.0 is the original submission.** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.2 = UI v3 (parts 1 and 2) merged into master: the approved design in docs/design-v3/ on every screen, plus Ctrl K search and the Suppliers screen (presentation only; engine numbers unchanged; docs/UI_V3_REPORT.md). v1.2.1 = v1.2 + the final audit's doc fixes (docs/AUDIT_REPORT.md, D-078 to D-081). v1.2.2 = seven approved audit fixes (D-082; the rest deferred, D-083); the code is frozen for submission. v1.0 is the original submission.** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
 - **Never commit `data/`.** The take-home data must not be published. It is in `.gitignore`; check `git status` before every commit. The code zip is `git archive` of a commit, never a zip of the folder (D-054).
 - **Shell scripts stay LF.** `.gitattributes` forces `*.sh eol=lf`; the image also strips CRLF from `docker/entrypoint.sh`. Python edits on Windows write CRLF unless `newline="\n"`.
+- **Process caches live on `globalThis`** (`processStore()` in `lib/server/store.ts`): `instrumentation.ts` is a separate bundle, so a module-level cache would not be shared with the pages (D-082).
 - **The engine is pure.** `lib/engine/` never imports the database, Next.js or Node I/O. It takes `EngineData` (plain rows) and returns plain results. Database access lives in `lib/db/`, caching in `lib/server/`.
 - **As-of discipline.** On date D the engine may use only events dated before D (and snapshots dated ≤ D). Never read current-state columns (`status`, `received_qty`, …). The as-of test in `tests/engine/engine.test.ts` must stay green.
 - **Fairness.** Score against the month's final plan version. Re-planning must never raise a month's score.
