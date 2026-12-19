@@ -813,8 +813,8 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 
 ## D-080 · The code zip is built with LF line endings, from tag v1.2.1
 
-- **Decision:** `08_code.zip` is built with `git -c core.autocrlf=false archive --format=zip v1.2.1`, and checked file by file against `git show v1.2.1:<path>`: same files, same bytes, no `data/`, `.env`, `.pglite` or build output.
-- **Why:** On this Windows machine `core.autocrlf=true` made `git archive` write CRLF into 208 of the 276 text files of the v1.2 zip. The content was the same and Docker still worked, because `.gitattributes` keeps `*.sh` LF. But the zip did not match the tag byte for byte, and a reviewer on macOS or Linux would get CRLF files.
+- **Decision:** `08_code.zip` is built with `git -c core.autocrlf=false -c core.eol=lf archive --format=zip v1.2.1`, and checked file by file against `git cat-file blob v1.2.1:<path>`: same files, same bytes as git stores them, no `data/`, `.env`, `.pglite` or build output.
+- **Why:** On this Windows machine `core.autocrlf=true` made `git archive` write CRLF into 208 of the 276 text files of the v1.2 zip. The content was the same and Docker still worked, because `.gitattributes` keeps `*.sh` LF. But the zip did not match the tag byte for byte. `core.autocrlf=false` alone is not enough: with `* text=auto`, `git archive` also follows `core.eol`, which is CRLF on Windows. Note: 60 files are stored in git with CRLF (docs and a few sources written by scripts on Windows); the zip keeps them as git has them. Normalising them is a separate change (`git add --renormalize .`), not done here.
 - **Alternatives:** Keep the CRLF zip (it works, but "matches the tag" would be only nearly true); zip the folder (could carry `data/`, D-054).
 - **Impact:** The zip in the submission folder is byte-identical to v1.2.1. 00_SUBMISSION names v1.2.1.
 
