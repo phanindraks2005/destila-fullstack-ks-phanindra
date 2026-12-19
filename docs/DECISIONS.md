@@ -820,7 +820,7 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 ## D-080 · The code zip is built with LF line endings, from tag v1.2.1
 
 - **Decision:** `08_code.zip` is built with `git -c core.autocrlf=false -c core.eol=lf archive --format=zip v1.2.1`, and checked file by file against `git cat-file blob v1.2.1:<path>`: same files, same bytes as git stores them, no `data/`, `.env`, `.pglite` or build output.
-- **Why:** On this Windows machine `core.autocrlf=true` made `git archive` write CRLF into 208 of the 276 text files of the v1.2 zip. The content was the same and Docker still worked, because `.gitattributes` keeps `*.sh` LF. But the zip did not match the tag byte for byte. `core.autocrlf=false` alone is not enough: with `* text=auto`, `git archive` also follows `core.eol`, which is CRLF on Windows. Note: 60 files are stored in git with CRLF (docs and a few sources written by scripts on Windows); the zip keeps them as git has them. Normalising them is a separate change (`git add --renormalize .`), not done here.
+- **Why:** On this Windows machine `core.autocrlf=true` made `git archive` write CRLF into 208 of the 276 text files of the v1.2 zip. The content was the same and Docker still worked, because `.gitattributes` keeps `*.sh` LF. But the zip did not match the tag byte for byte. `core.autocrlf=false` alone is not enough: with `* text=auto`, `git archive` also follows `core.eol`, which is CRLF on Windows. (Corrected in D-084: an earlier note here said 60 files are stored in git with CRLF. None is.)
 - **Alternatives:** Keep the CRLF zip (it works, but "matches the tag" would be only nearly true); zip the folder (could carry `data/`, D-054).
 - **Impact:** The zip in the submission folder is byte-identical to v1.2.1. 00_SUBMISSION names v1.2.1.
 
@@ -877,3 +877,19 @@ Ids are permanent. A reversed decision gets a new entry that points back to the 
 - **Why:** The owner chose them as deferred. Each is Low: none changes a number, hides an answer or blocks a reviewer. Each fix would need its own screenshots and test run one day before the deadline. The two layout rules are harmless as they render, and "fixing" them would change two approved screens.
 - **Alternatives:** Fix them all (more change than the remaining time can review); drop them from the report (a reviewer could find them with no note that we knew).
 - **Impact:** None on the app. The report lists each with its proposed fix, so the next change starts from there.
+
+---
+
+# Docs and repo polish (v1.2.3)
+
+## D-084 · A last polish of docs and repo, with the code left as v1.2.2
+
+- **Decision:** v1.2.3 changes only docs, `package.json` (version and description, also in `package-lock.json`), `.gitignore` and five unused starter icons in `public/`. Nothing under `app/`, `components/`, `lib/`, `scripts/`, `tests/`, `e2e/`, `drizzle/` or `docker/` changes.
+  - **Tests and `data/`:** the docs said the real-data tests skip without `data/`. They do not: `describe.skipIf` still runs the block's body, which reads the CSVs, so 4 of 17 files fail to load and 94 tests pass. The docs now say so.
+  - **Fresh clone:** `npm run typecheck` gave 13 errors before Next had generated its route types. The README now runs `npx next typegen` first.
+  - **History:** the phase reports and the UI v1 and v2 docs keep their text and get one line at the top that says they are history. UI v2 and v3 are no longer called "not merged".
+  - **Personal items:** to-do items and local folder paths are removed from AUDIT_REPORT and PHASE_6_REPORT, each with a note. Every mention of AI use stays.
+  - **Correction to D-080:** it said 60 files are stored in git with CRLF. A count over every blob finds none; 61 files are binary.
+- **Why:** A reviewer reads the repo before running it. An `npm test` that fails where the README promises a skip costs more trust than any of these fixes costs time.
+- **Alternatives:** Make the tests really skip (load the data in `beforeAll`): better, but it changes `tests/` after the freeze. Add a CI workflow: it would be red until the tests skip. Both are left for after the submission.
+- **Impact:** No screen, number or API changes. `08_code.zip` is rebuilt from v1.2.3 the way D-080 describes.

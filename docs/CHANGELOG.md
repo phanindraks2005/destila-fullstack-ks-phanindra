@@ -1,5 +1,12 @@
 # Changelog
 
+## Docs and repo polish (v1.2.3)
+
+No code changed: `app/`, `components/`, `lib/`, `scripts/`, `tests/`, `e2e/`, `drizzle/` and `docker/` are identical to v1.2.2 (D-084).
+
+- **Docs:** `npm test` needs `data/` (the README said those tests skip without it); the checks line works on a fresh clone; a shorter README opening; history notes on the phase reports and the UI v1 and v2 docs; stale branch and line-ending statements corrected; personal to-do items and local paths removed from two reports.
+- **Repo:** `package.json` has the release version and a description; five unused starter icons deleted from `public/`; `.gitignore` also covers local tool config, CSVs and zips.
+
 ## Approved audit fixes (v1.2.2)
 
 Seven of the audit's findings, approved by the owner (D-082). The rest are known and deferred (D-083, listed in `docs/AUDIT_REPORT.md`). The code is frozen for submission after this.
