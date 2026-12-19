@@ -1,6 +1,7 @@
 {
   "name": "destila-app",
-  "version": "0.1.0",
+  "version": "1.2.3",
+  "description": "Plan Readiness Score: how much of a factory's monthly plan will be built on time, and what to chase first to raise it.",
   "private": true,
   "scripts": {
     "dev": "next dev",
