@@ -1,5 +1,7 @@
 # Phase 4 report: the screens
 
+> **History:** written at the end of Phase 4; test counts and status are from that time. The screens were redesigned in UI v3 (v1.2), and the linked screenshots show that final UI, not the one described here.
+
 Six screens for the plant head, built on the Phase 3 engine without changing a number. Each screen answers one question in ten seconds, on a projector, in plain words.
 
 ```bash

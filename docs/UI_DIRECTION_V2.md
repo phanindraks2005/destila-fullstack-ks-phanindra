@@ -1,5 +1,7 @@
 # UI direction v2 · "Dark command centre"
 
+> **History:** this is not the current design. It was replaced by UI v3: see [design-v3/DESIGN.md](design-v3/DESIGN.md) and [UI_V3_REPORT.md](UI_V3_REPORT.md).
+
 Written before any v2 code (`frontend-design`), with the dark-UI craft notes from `design-md` (Linear, Stripe), tokens from `ui-ux-pro-max:design-system`, and every chart from `dataviz`. It replaces the look of [UI_DIRECTION.md](UI_DIRECTION.md), not its words, its numbers or its accessibility rules.
 
 ## Subject, audience, job (unchanged)

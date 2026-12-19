@@ -1,5 +1,7 @@
 # Phase 5 report: review fixes and the problems inbox
 
+> **History:** written at the end of Phase 5; test counts and status are from that time. The screens were redesigned in UI v3 (v1.2), and the linked screenshots show that final UI, not the one described here.
+
 Phase 5 fixes six points from the Phase 4 review and adds the bonus screen, the **Problems inbox**, built from the company's value-chain export. No engine number changed: `npm run score -- --asOf 2026-12-15 --month 2026-12` gives the same 24.6% (23–27%), the same 6,150 units and the same 10 steps (step 5: +143 after the steps above, +27 alone). So the back-test was not re-run.
 
 ## The finding: the export repeats its money on every row

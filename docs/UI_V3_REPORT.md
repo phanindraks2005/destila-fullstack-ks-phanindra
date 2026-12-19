@@ -4,7 +4,7 @@ Part 1 (design system, shell, Overview) is first; part 2 (search, suppliers, inb
 
 # Part 1: design system, shell, Overview
 
-Branch `ui-v3`, cut from `ui-v2`, not merged. Built on the approved design in `docs/design-v3/` (the README and the four `.dc.html` mocks; the tokens are written down in `docs/design-v3/DESIGN.md`). Presentation only: no engine, parameter or API number changed.
+Built on branch `ui-v3`, cut from `ui-v2`; merged into `master` with v1.2. Built on the approved design in `docs/design-v3/` (the README and the six `.dc.html` mocks; the tokens are written down in `docs/design-v3/DESIGN.md`). Presentation only: no engine, parameter or API number changed.
 
 ## What was built
 
@@ -199,4 +199,4 @@ Every screen in both themes at 1440 × 900 in `docs/screenshots/v3/{dark,present
 
 ## Release (v1.2)
 
-The steps run, their results, and the commands are listed in the final report of this session. `v1.0` was not moved, and no `v1.1` tag exists locally or on GitHub, so none was touched.
+Merged into `master` and tagged `v1.2`; the checks are in the table above. `v1.0` was not moved, and no `v1.1` tag exists locally or on GitHub, so none was touched.

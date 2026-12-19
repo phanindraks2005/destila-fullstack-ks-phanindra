@@ -1,5 +1,7 @@
 # Phase 1 report: setup + data foundation
 
+> **History:** written at the end of Phase 1; test counts and status are from that time. Docker was verified later, in Phase 6.
+
 Status: **done, stopped before Phase 2** (no score engine, no screens).
 Verified on this machine:
 - `npm run db:setup` against PGlite: migrations + full seed of all 15 CSVs.
@@ -172,7 +174,7 @@ npm run db:setup
 **Tests and checks:**
 
 ```bash
-npm test                           # 31 tests (golden real-data tests skip if data/ is missing)
+npm test                           # 31 tests (the real-data tests need data/)
 npm run typecheck
 npm run lint
 ```

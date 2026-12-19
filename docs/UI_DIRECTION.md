@@ -1,5 +1,7 @@
 # UI direction · Plan Readiness
 
+> **History:** this is not the current design. It was replaced by UI v3: see [design-v3/DESIGN.md](design-v3/DESIGN.md) and [UI_V3_REPORT.md](UI_V3_REPORT.md).
+
 Set before any screen was built (Phase 4, `frontend-design` skill), then refined with `ui-ux-pro-max` and `dataviz`.
 
 ## Subject, audience, job

@@ -1,5 +1,7 @@
 # Phase 3 report: back-test, calibration, realistic action plan
 
+> **History:** written at the end of Phase 3; test counts and status are from that time.
+
 **Status:** back-test, calibration, the lane-aware "ships now" chase and the greedy action plan are done. No UI. Full method and every table: [03_BACKTEST.md](03_BACKTEST.md) (`npm run backtest` reproduces them).
 
 ## What was built

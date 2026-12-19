@@ -1,5 +1,7 @@
 # Accessibility audit: Plan readiness UI
 
+> Four audits, oldest first. The last one, "UI v3: the readiness ring", describes the current UI; the earlier ones are history.
+
 **Standard:** WCAG 2.1 AA | **Date:** 17 Dec 2026 | **Skill:** design:accessibility-review | **Screens:** overview, drill-down panel, action plan, what-if, how it works, data quality
 
 Method: contrast is computed from the colour tokens in `app/globals.css` (WCAG relative luminance). Keyboard and screen-reader behaviour is checked live in Chromium on the dev server: focus position read after each key press, accessible names read from the DOM, reflow checked at 720 px wide (200% zoom on a 1440 px screen). No real screen reader (NVDA, VoiceOver) was run.

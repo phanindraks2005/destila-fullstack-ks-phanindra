@@ -1,6 +1,8 @@
 # UI v2 report: "dark command centre"
 
-Branch `ui-v2`, not merged. No engine, API or number changed: the redesign is presentation only. Checks: 98 unit tests, 45 e2e tests, `npm run backtest` (all 78 table rows identical to `03_BACKTEST.md`), typecheck, lint, and `next build` with no database all pass.
+> **History:** this is not the current design. It was replaced by UI v3: see [design-v3/DESIGN.md](design-v3/DESIGN.md) and [UI_V3_REPORT.md](UI_V3_REPORT.md).
+
+Built on branch `ui-v2`; UI v3 was built on top of it, so it reached `master` with v1.2. No engine, API or number changed: the redesign is presentation only. Checks: 98 unit tests, 45 e2e tests, `npm run backtest` (all 78 table rows identical to `03_BACKTEST.md`), typecheck, lint, and `next build` with no database all pass.
 
 ## 1. First critique of the v1 UI (impeccable, before any change)
 

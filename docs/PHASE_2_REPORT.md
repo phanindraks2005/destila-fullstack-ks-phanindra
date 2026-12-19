@@ -1,5 +1,7 @@
 # Phase 2 report: score engine
 
+> **History:** written at the end of Phase 2; test counts and status are from that time.
+
 **Status:** engine, chase list, what-if, API, CLI and tests are done. No screens (Phase 3+). Nothing has been tuned.
 
 ## What was built
