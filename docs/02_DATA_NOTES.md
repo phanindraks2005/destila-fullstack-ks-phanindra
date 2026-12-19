@@ -67,7 +67,7 @@ Every exclusion, change and flag has a `data_issues` row. `load_stats` records r
 - **Where:** `purchase_orders.csv`, e.g. PO-4293 (created 2026-08-21), PO-4724, PO-4750. Creation dates run from Aug to 14 Dec, so some drafts are months old.
 - **How many:** 65 of 1,558.
 - **What we did:** kept, with `approved_at = NULL`, meaning the supplier has not been asked yet.
-- **Why it is safe:** that is what the brief says empty means. The engine will treat these as "PO raised, awaiting approval", not as on order.
+- **Why it is safe:** that is what the brief says empty means. The engine treats these as "PO raised, awaiting approval" (D-011), not as on order.
 
 ## 6. Goods received before / without PO approval (`receipt_before_po_approval`, `receipt_on_unapproved_po`)
 
@@ -145,8 +145,8 @@ These matter for "as of" scoring and the back-test, not for loading:
 
 | Column | Problem | Engine rule |
 | --- | --- | --- |
-| `purchase_order_lines.qty_received` | today's total | derive from `receipts` with `grn_date <= as_of` |
-| `purchase_orders.status` | today's state | use `approved_at <= as_of` |
+| `purchase_order_lines.qty_received` | today's total | derive from `receipts` with `grn_date < as_of` (D-001: an event dated D is known from D + 1) |
+| `purchase_orders.status` | today's state | use `approved_at < as_of` |
 | `sales_orders.status` | no cancellation date | treat cancellation as known (documented risk) |
 
 Every other event table carries its own date (`created_at`, `approved_at`, `grn_date`, `checked_at`, `snapshot_date`, `build_date`). The schema keeps them all.
@@ -154,7 +154,7 @@ Every other event table carries its own date (`created_at`, `approved_at`, `grn_
 ## 18. Smaller findings (info)
 
 - `plan_build_after_due`: 350 of 825 plan lines are scheduled after their order's due date. This is a business signal (the plan is already late), not a data error.
-- `actual_on_unplanned_date`: 102 of 281 builds happened on a different day than planned for that order + product. So the back-test compares per order + product per month, not per exact day.
+- `actual_on_unplanned_date`: 102 of the 281 distinct build rows (325 with the 44 repeats) happened on a day with no plan line for that order + product. So builds are matched to plan lines first-in-first-out, not by exact date (D-005); a line's units count on time if built on or before its date.
 - `so_line_not_planned`: 66 of 281 order lines are in no plan (e.g. SO-102, cancelled SO-164/175/199). They are out of the Oct–Jan window, so they are not scored.
 - `po_line_promised_before_approval`: 539 PO lines have a supplier promise date before the PO was approved. Approval delay eats the promise, which is a candidate score parameter.
 - `rm_never_purchased`: 12 parts are on no PO. 10 are the free-stock consumables above. The other 2 (RM-BUR-BR, RM-GLS-90CV) are only used by the pending new products.
@@ -165,7 +165,7 @@ Every other event table carries its own date (`created_at`, `approved_at`, `grn_
 
 These rules ran and found nothing. They stay in the loader to protect future data:
 
-- No unreadable / missing required values.
+- No unreadable / missing required values (`unknown_reference`, `qty_out_of_range` and `exact_duplicate_row` are the rules that check this and the next items; all found 0).
 - No unknown customer, vendor, person, product, order, PO line or receipt ids.
 - Every PO line's part is in the BOM of a product on its order.
 - No zero or negative quantities or prices.

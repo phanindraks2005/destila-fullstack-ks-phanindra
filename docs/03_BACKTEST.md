@@ -11,7 +11,7 @@ npm run backtest                 # from the database
 npm run backtest -- --source csv # straight from data/
 ```
 
-It takes about 16 s. Tables are numbered as the script prints them.
+It takes about 16-21 s (21 s measured in the final audit, from a fresh database). Tables are numbered as the script prints them.
 
 ---
 
