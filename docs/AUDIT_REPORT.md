@@ -8,7 +8,7 @@ A last check of the whole submission, done as a strict Destila reviewer would. I
 
 | # | Area | Status | Issues found | Fixed | Waiting for approval |
 |---|---|---|---|---|---|
-| 1 | Brief coverage | Met, except two submission items | 3 | 0 | 0 (2 are owner TODOs: video, transcripts) |
+| 1 | Brief coverage | Met, except two submission items | 3 | 0 | 0 |
 | 2 | Score engine correctness | Pass: 5 lines and every December total match my own script on the raw CSVs | 4 | 0 | 4 (all Low, wording) |
 | 3 | Numbers agree everywhere | Pass on screen; docs had stale numbers | 9 | 8 | 1 |
 | 4 | Back-test | Pass: 66 of 66 table rows reproduced from a clean database | 1 | 1 | 0 |
@@ -17,12 +17,12 @@ A last check of the whole submission, done as a strict Destila reviewer would. I
 | 7 | Accessibility | Pass: axe 0 violations on 24 views, both themes | 2 | 0 | 1 |
 | 8 | Engineering | Pass, one start-up flaw | 6 | 2 | 3 |
 | 9 | Security and rules | Pass | 2 | 0 | 1 |
-| 10 | Submission pack | Owner TODOs remain | 8 | 5 | 0 (3 are owner TODOs) |
+| 10 | Submission pack | Personal to-do items removed from this report (D-084) | 8 | 5 | 0 |
 | 11 | DECISIONS.md | 77 ids unique and in order; 16 entries superseded and 6 with outdated numbers or claims, none marked; 11 without alternatives; 1 wrong reference | 34 | 34 | 0 (the 2 code items are counted in area 8) |
 
 The "Waiting for approval" column is as the audit left it (v1.2.1). The owner's answer is in the next section: 7 fixed in v1.2.2, the rest known and deferred.
 
-**Severity count:** Critical 0 in the code. **High 1** (My work's Call first cards at ≥ 1,400 px), plus 2 High **owner TODOs** (video, AI transcripts). Medium 4, Low the rest.
+**Severity count:** Critical 0 in the code. **High 1** (My work's Call first cards at ≥ 1,400 px), plus 2 High in the submission pack that were not about the code. Medium 4, Low the rest.
 
 ## After the audit: v1.2.2
 
@@ -104,10 +104,10 @@ Source: `00_START_HERE_Requirements.html`, sections "What to build", "Bonus", "H
 | Bonus: the CEO's and the buyer's questions | Met, with one layout bug | Overview answers "which customers, how much, which owner"; My work answers "what is mine, most urgent, who to call", but the Call first cards are unreadable at 1,440 and 1,920 px (6-H1) |
 | Judging: "at least one good idea we didn't give you" | Met | Open POs counted as still waiting (Kaplan-Meier, D-006); stock rebuilt from a ledger (D-003); duplicate builds proven real from stock (D-002); learned on-time rate (D-027); the inbox's count-once trap (D-046) |
 | Judging: honest about limits | Met | README "Known limits"; 03_BACKTEST "what it does not show" |
-| How to submit: folder name, files 00-08 | **Partly** | `Destila_FullStack_KSPhanindra_20261220` is named right. **06 video missing** (owner TODO), **05 transcripts missing** (owner TODO); everything else present (section 10) |
+| How to submit: folder name, files 00-08 | **Partly** | `Destila_FullStack_KSPhanindra_20261220` is named right. The two items open at the time, the video and the AI transcripts, were the author's to add; everything else present (section 10) |
 | GitHub repo name `destila-fullstack-firstname-lastname` | Met | `phanindraks2005/destila-fullstack-ks-phanindra`, public |
 | Rules: data not published | Met | Section 9 |
-| Rules: AI use not hidden | Met in the docs; **transcripts still to add** | `04_AI_USAGE.md`; `05_ai_transcripts/` holds only a to-do note |
+| Rules: AI use not hidden | Met in the docs; the AI transcripts were added after this audit | `04_AI_USAGE.md`; `05_ai_transcripts/` |
 | "Tell us what you would do next" | Met | README "What I would do next"; 00_SUBMISSION |
 
 ## 2. Score engine correctness
@@ -273,10 +273,10 @@ No horizontal overflow at any width, no banned words, no dead links, no shadows,
 | # | Severity | Where | Evidence | Fix |
 |---|---|---|---|---|
 | 8-1 | **Medium** | `instrumentation.ts` + module-level caches in `lib/server/engine-cache.ts`, `trend.ts`, `search.ts` (D-038) | The log says "[prewarm] score and action plan ready in 5950 ms … score trend ready in 46162 ms", but the first chase request then took 3.6 s (its own `timingMs` 3,605), the back-tests 4.0 s and the trend 23.7 s. Next bundles `instrumentation.ts` apart from the route handlers, so the pre-warm fills a different copy of the module's cache. The score was warm only because the Docker start-up script asks `/api/score` for it before printing Ready. Worse, the pre-warm shares the one event loop with that request, so it held the Ready line back to about 46 s after start instead of about 7 s | **Waiting:** keep these caches on `globalThis` (one shared store), so the pre-warm and the routes use the same one. Expected effect: Ready about 7 s after Next starts; first Overview at once; the trend already there |
-| 8-2 | Low | `08_code.zip` | `git archive` on Windows with `core.autocrlf=true` wrote CRLF into 208 of 276 text files. The content is identical to v1.2 (0 real differences; `docker/entrypoint.sh` stays LF) | Fixed for v1.2.1: built with `git -c core.autocrlf=false -c core.eol=lf archive`; 0 byte differences from the blobs in git (D-080). 60 files are stored in git with CRLF; normalising them is left as a separate change |
+| 8-2 | Low | `08_code.zip` | `git archive` on Windows with `core.autocrlf=true` wrote CRLF into 208 of 276 text files. The content is identical to v1.2 (0 real differences; `docker/entrypoint.sh` stays LF) | Fixed for v1.2.1: built with `git -c core.autocrlf=false -c core.eol=lf archive`; 0 byte differences from the blobs in git (D-080). (Corrected in D-084: no text file is stored in git with CRLF.) |
 | 8-3 | Low | npm audit | 4 moderate, all one advisory: esbuild ≤ 0.24.2 (GHSA-67mh-4wv8-2f99, dev server can be read by any website), reached only through `drizzle-kit` → `@esbuild-kit/*`, a dev tool for migrations. `npm audit fix --force` would install drizzle-kit 0.18.1 (breaking). The app never runs that dev server | Reported, not upgraded (as asked) |
 | 8-4 | Low | Dead code | Section 6-4 (9 unused UI primitives). All npm dependencies are used | Waiting (6-4) |
-| 8-5 | Info | Console | Production build: no console errors or warnings on any screen. The dev-only hydration warning on a `?po=` deep link is documented (UI_V3_REPORT part 2, item 7). A temp clone under the home folder shows "Next.js ignored package-lock.json in C:\Users\phani": a stray file on this machine, not the repo's | No action |
+| 8-5 | Info | Console | Production build: no console errors or warnings on any screen. The dev-only hydration warning on a `?po=` deep link is documented (UI_V3_REPORT part 2, item 7). A temp clone under the home folder shows the warning "Next.js ignored package-lock.json" for a file in the home folder: a stray file on this machine, not the repo's | No action |
 | 8-6 | Low | README timings | "about 30 s" for the first dev page: measured 59 s from `npm run dev` to the first Overview (39 s to the first answer). On this machine, under load from the Docker app. Left as is: the machine was busy, and the order of magnitude holds | No action |
 
 ## 9. Security and rules
@@ -293,16 +293,17 @@ No horizontal overflow at any width, no banned words, no dead links, no shadows,
 
 ## 10. Submission pack
 
-Folder `D:\projects\submission\Destila_FullStack_KSPhanindra_20261220`, compared file by file with the brief and `submission_template/`.
+Folder `Destila_FullStack_KSPhanindra_20261220`, compared file by file with the brief and `submission_template/`.
+
+_Personal to-do items were removed from this section (D-084)._
 
 | File | Status |
 |---|---|
 | Folder name | Right: `Destila_FullStack_FirstnameLastname_YYYYMMDD`, date 20261220 |
-| 00_SUBMISSION.txt | Every template field is there. Updated in this audit: tag and zip now v1.2.1. **Owner TODO:** Video link |
+| 00_SUBMISSION.txt | Every template field is there. Updated in this audit: tag and zip now v1.2.1. |
 | 01_PARAMETERS.md, 02_DATA_NOTES.md, 03_BACKTEST.md | Read well on their own (header explains D-ids point into the code). Fixed: header said tag v1.0; recopied from v1.2.1 with this audit's doc fixes |
-| 04_AI_USAGE.md | Honest, with real "AI was wrong" cases that I checked in DECISIONS (D-002, D-009, D-029, D-006, D-046, D-045, D-033) and the data notes (24 receipts without QC). **Not complete:** nothing about UI v2, UI v3, search, suppliers or this audit, and the visual direction it names is v1's. Fixed: tools and skills now name the v2/v3 work; three cases from the v3 work and this audit added to the table (the 70-day rule, "Most are stuck", the pre-warm and the My work layout shipped in a screenshot). **Owner TODOs:** the "DRAFT" line at the top, the AI-written vs edited share (**flagged: "about 85% … first drafted by Claude Code; about 15% written or heavily edited by me" is your estimate to confirm or change**), one more "prompt differently" point, and the UI v2/v3 prompts copied exactly from your sessions |
-| 05_ai_transcripts/ | **Owner TODO (High):** holds only a to-do note. The brief judges "real transcript". Updated the note: there are 7 Claude Code session logs (not 3), listed with dates |
-| 06_video.mp4 or link | **Owner TODO (High):** missing. VIDEO_SCRIPT.md is ready and every number in it was checked (section 3) |
+| 04_AI_USAGE.md | Honest, with real "AI was wrong" cases that I checked in DECISIONS (D-002, D-009, D-029, D-006, D-046, D-045, D-033) and the data notes (24 receipts without QC). **Not complete:** nothing about UI v2, UI v3, search, suppliers or this audit, and the visual direction it names is v1's. Fixed: tools and skills now name the v2/v3 work; three cases from the v3 work and this audit added to the table (the 70-day rule, "Most are stuck", the pre-warm and the My work layout shipped in a screenshot). It states the AI-written share: about 85% first drafted by Claude Code at the time of this audit, about 90% in the final file |
+| 05_ai_transcripts/ | The AI transcripts: 7 Claude Code session logs, added after this audit |
 | 07_screenshots/ | 5 PNGs, 1,440 × 900, byte-identical to the current v3 dark set (`docs/screenshots/v3/dark/01, 03, 04, 08, 10`). My work (the 6-H1 screen) is not among them |
 | 08_code.zip | v1.2 zip matched tag v1.2 file for file (276 files; CRLF only, 8-2). Rebuilt from **v1.2.1** (277 files), checked byte for byte against the blobs in git, no `data/` |
 | VIDEO_SCRIPT.md | Same as `docs/VIDEO_SCRIPT.md`; numbers checked |

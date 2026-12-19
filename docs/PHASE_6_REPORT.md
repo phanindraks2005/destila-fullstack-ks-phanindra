@@ -1,5 +1,7 @@
 # Phase 6 report (final): Docker verified, docs, submission pack
 
+> **History:** written at the end of Phase 6; test counts and status are from that time. The UI was redesigned afterwards (v1.2).
+
 No engine number changed. `npm run backtest` reproduces every row of [03_BACKTEST.md](03_BACKTEST.md) and the December score is still 24.6% (23.1–26.6%), 6,150 of 24,950 units.
 
 ## 1. Review fix: two "call first" answers, both explained
@@ -68,11 +70,11 @@ README fixes from this: the real timings, a ready-to-copy PGlite `.env` (instead
 
 ## 5. The submission folder
 
-`D:\projects\submission\Destila_FullStack_KSPhanindra_20261220\` (submission date 20261220).
+`Destila_FullStack_KSPhanindra_20261220` (submission date 20261220), as it was at the end of this phase.
 
 | File | Contents |
 |---|---|
-| `00_SUBMISSION.txt` | One command to run, the November back-test line, AI tools, what I would do with more time. TODOs for personal details |
+| `00_SUBMISSION.txt` | One command to run, the November back-test line, AI tools, what I would do with more time. |
 | `01_PARAMETERS.md`, `02_DATA_NOTES.md`, `03_BACKTEST.md` | The final docs, each with a one-line note that D-0xx ids refer to `docs/DECISIONS.md` in the code |
 | `04_AI_USAGE.md` | Draft on the template's headings: tools, the opening of each phase prompt copied exactly, the AI-was-wrong cases, a placeholder split, what to prompt differently |
 | `05_ai_transcripts/README.txt` | Where to put the `/export` files |
@@ -80,25 +82,7 @@ README fixes from this: the real timings, a ready-to-copy PGlite `.env` (instead
 | `08_code.zip` | `git archive` of tag `v1.0` (no `data/`, `.env`, `.pglite`, `node_modules`) |
 | `VIDEO_SCRIPT.md` | The 5-minute script (also `docs/VIDEO_SCRIPT.md`) |
 
-## 6. Still TODO for you
-
-- `00_SUBMISSION.txt`: name, email, phone, city, hours spent, GitHub link, video link.
-- `04_AI_USAGE.md`: confirm the AI-written vs edited split; add one "prompt differently" point in your words; check the "first told 9" line matches your chat.
-- `05_ai_transcripts/`: put your Claude and Claude Code exports there.
-- Record the video (`VIDEO_SCRIPT.md`).
-- Create the GitHub repo and push (below).
-
-## 7. Push to GitHub (not done; run these yourself)
-
-```powershell
-cd D:\projects\destila-app
-git status                       # must be clean; data/ must not appear
-gh repo create destila-fullstack-ks-phanindra --public --source . --remote origin
-git push -u origin master
-git push origin v1.0
-```
-
-The repo is public, so reviewers can open it without an invitation (`data/` is in no commit). Without `gh`: create an empty repo named `destila-fullstack-ks-phanindra` on github.com (no README), then `git remote add origin https://github.com/<your-user>/destila-fullstack-ks-phanindra.git` and the two `git push` lines.
+_Sections 6 and 7 were removed (D-084): the author's personal to-do list (contact details, AI usage notes, AI transcripts, video) and the commands for the first push to GitHub._
 
 ## Decisions in this phase
 
