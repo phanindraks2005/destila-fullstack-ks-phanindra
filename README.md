@@ -73,14 +73,15 @@ PGlite lets one process open the database at a time: stop `npm run dev` before `
 
 | Screen | What it answers |
 |---|---|
-| **Overview** `/` | The month's score in one sentence, built / expected / at risk / lost, why it is low (each cause with its answer), and a chart per build day. Click anything to drill down: day → order → product → parts → PO → supplier. |
+| **Overview** `/` | The month's score in one sentence, built / expected / at risk / lost, why it is low (each cause with its answer), a calendar of build days and what to do first. Click anything to drill down: day → order → product → parts → PO → supplier. |
 | **Action plan** `/actions` | "Do these 5: December goes from 24.6% to 30.9%": a staircase, then each step with its owner, gain and act-by date. Filter by person. |
 | **What-if** `/what-if` | Change a part's arrival, a PO's approval or a quality check, and see the new score and the orders that gain. |
+| **Suppliers** `/suppliers` | Every supplier, worst first: deliveries, typical delay, share on promise, open and overdue lines, and the delay the score expects. A row opens its open POs. |
 | **Problems inbox** `/inbox` | The company's own export of 518 part problems: by customer, owner, stage and severity, a filterable list, and "My work" for a buyer with who to call first. Values counted once (adding rows would say ₹179.7 crore; it is ₹34.8 crore). |
 | **How the score works** `/how-it-works` | The method in plain words, the back-test and the reliability chart. |
 | **Data quality** `/data-quality` | 865 data problems found and handled, by type, with what was done about each. |
 
-Every view is a URL (month, as-of date, drill level, filters), so any screen can be shared.
+Every view is a URL (month, as-of date, drill level, filters), so any screen can be shared. **Ctrl K** (or the search box in the top bar) finds a PO, order, part, supplier or customer from any screen. The app opens in a dark theme; the sun/moon button switches to a light **Presentation** theme for projectors and calls.
 
 ## Back-test
 
@@ -105,8 +106,8 @@ data/*.csv ──► lib/data (clean, pure) ──► Postgres / PGlite (tables 
 - **Deterministic:** seeded random streams per run and item, so the same inputs always give the same numbers.
 
 ```
-app/            screens: / (overview + drill-down), actions/, what-if/, inbox/, how-it-works/, data-quality/
-app/api/        score, plan-line/[id], chase, what-if, po/[id], backtest, data-issues, inbox
+app/            screens: / (overview + drill-down), actions/, what-if/, inbox/, suppliers/, how-it-works/, data-quality/
+app/api/        score, score/trend, plan-line/[id], chase, what-if, po/[id], backtest, data-issues, inbox, search
 components/     one folder per screen + app/ (shared) + ui/ (shadcn on Base UI)
 lib/data/       CSV -> clean rows + data_issues (rules.ts is the rule book)
 lib/db/         Drizzle schema, client (Postgres or PGlite), DB -> engine input
@@ -125,11 +126,11 @@ Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn
 ## Tests
 
 ```bash
-npm test                                  # 98 unit tests (Vitest); the real-data ones skip without data/
-npm run e2e                               # 34 browser tests (Playwright); starts the dev server if none is running
+npm test                                  # 135 unit tests (Vitest); the real-data ones skip without data/
+npm run e2e                               # 90 browser tests (Playwright, incl. axe on 24 views); starts the dev server if none is running
 PW_CHANNEL=chrome npm run e2e             # same, with your installed Chrome (else run: npx playwright install chromium)
 E2E_BASE_URL=http://localhost:3000 npm run e2e   # against an app already running, e.g. the Docker one
-npm run backtest                          # every back-test table, from scratch (~16 s)
+npm run backtest                          # every back-test table, from scratch (about 20 s)
 npm run typecheck && npm run lint && npm run build   # the build needs no database
 ```
 
@@ -147,7 +148,8 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 | [DECISIONS.md](docs/DECISIONS.md) | Every non-obvious choice: decision, why (with numbers), alternatives, impact |
 | [CHANGELOG.md](docs/CHANGELOG.md) | What each phase added |
 | [PHASE_1 … 6_REPORT.md](docs/PHASE_6_REPORT.md) | One report per phase |
-| [UI_DIRECTION.md](docs/UI_DIRECTION.md), [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | The visual direction; the WCAG 2.1 AA audits |
+| [design-v3/DESIGN.md](docs/design-v3/DESIGN.md), [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | The approved visual design (v3; earlier directions: UI_DIRECTION.md, UI_DIRECTION_V2.md); the WCAG 2.1 AA audits |
+| [UI_V3_REPORT.md](docs/UI_V3_REPORT.md), [AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | The current UI, screen by screen; the final pre-submission audit |
 | [VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | The 5-minute walkthrough |
 
 ## Known limits
@@ -157,7 +159,7 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 - **"Chase now" assumes the supplier has the goods.** Nothing in the data records what a chase achieved.
 - **Plan versions and cancellations have no dates,** so they are taken as known on every back-test date.
 - **The inbox is the company's export, shown as it is;** it is not an input to the score and can differ from it (how: [02_DATA_NOTES.md §20](docs/02_DATA_NOTES.md)).
-- **Built for a desktop or projector,** light theme only; no real screen-reader pass (checked from the DOM and with axe).
+- **Built for a desktop or projector** (dark theme, plus a light Presentation theme); no phone layout; no real screen-reader pass (checked from the DOM and with axe).
 
 ## What I would do next
 
@@ -165,4 +167,4 @@ Other commands: `npm run db:check` (row counts and issues), `npm run score -- --
 - Record what each chase achieved, so "ships now" is learned instead of assumed.
 - Put line capacity into the what-if and the action plan (it is only in the back-test today).
 - Feed the inbox's stages back into the score as a cross-check, and flag where the two disagree.
-- A dark theme with its own checked palette, and a phone layout for buyers on the floor.
+- A phone layout for buyers on the floor.

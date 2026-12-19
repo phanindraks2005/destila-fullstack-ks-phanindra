@@ -1,5 +1,14 @@
 # Changelog
 
+## Final audit (v1.2.1)
+
+Docs and submission files only: no engine, API or UI behaviour changed. Full report: `docs/AUDIT_REPORT.md`; decisions D-078 to D-081.
+
+- **Checked:** five plan lines and every December total against my own script on the raw CSVs (all match); the back-test from a fresh database (66 of 66 rows); 865 data issues against 02_DATA_NOTES (all 29 types documented); every screen in both themes at 1,280, 1,440 and 1,920 px; a fresh clone through Docker (179 s to Ready) and without Docker; 135 unit and 90 browser tests, typecheck, lint, build with no database; git history, GitHub and the code zip for data or secrets (none).
+- **Fixed in docs:** README test counts (135 unit, 90 browser), theme (dark by default plus Presentation), Suppliers, search and the new routes; 01_PARAMETERS sensitivity numbers re-measured on the current engine (D-079); 02_DATA_NOTES §17 (`<`, not `<=`) and §18 (first-in-first-out matching); back-test run time; the UI v2 heading; DECISIONS status lines on 22 entries (16 superseded, 6 with outdated numbers or claims), 11 missing alternatives, one wrong reference (D-081).
+- **Submission:** 01-03 recopied with "v1.2.1"; `08_code.zip` rebuilt from v1.2.1 with LF line endings and checked byte for byte (D-080); 00_SUBMISSION and 04_AI_USAGE updated; the transcripts note lists all seven sessions.
+- **Waiting for a yes (not changed):** My work's Call first cards at ≥ 1,400 px (High); the pre-warm does not reach the routes' caches (Medium); cut-off PO ids and 12-13 px dates on the action plan (Medium); five Low wording and clean-up items (D-078).
+
 ## UI v3 part 2: search, suppliers, inbox, every screen in v3 (v1.2)
 
 Presentation and two new read-only endpoints: no engine number changed. `npm run backtest -- --source csv` reproduces all 66 table rows of `docs/03_BACKTEST.md`. Full report: `docs/UI_V3_REPORT.md` (part 2).
@@ -29,7 +38,7 @@ Presentation only: no engine number changed. `npm run backtest` reproduces every
 - **Accessibility:** 0 axe violations on ten views in both themes; contrast for every v3 pair computed; light-theme text steps for status colours (`docs/ACCESSIBILITY.md`, UI v3).
 - **Tests:** 118 unit tests (+20: needs-attention rules, the brief, the trend, the ring and calendar on real data) and 75 end-to-end (+30: the v3 Overview interactions and an axe run per view and theme). Screenshots of every screen in both themes in `docs/screenshots/v3/`.
 
-## UI v2: dark command centre (branch `ui-v2`, not merged)
+## UI v2: dark command centre (branch `ui-v2`; UI v3 was built on it, so it reached master with v1.2)
 
 Presentation only: no engine, API or number changed. `npm run backtest` reproduces all 78 table rows of `docs/03_BACKTEST.md`; 98 unit tests pass. Full report with before/after screenshots: `docs/UI_V2_REPORT.md`.
 

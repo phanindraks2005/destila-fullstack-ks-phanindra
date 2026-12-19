@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Status: v1.2 = UI v3 (parts 1 and 2) merged into master: the approved design in docs/design-v3/ on every screen, plus Ctrl K search and the Suppliers screen (presentation only; engine numbers unchanged; docs/UI_V3_REPORT.md). v1.0 is the original submission.** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
+**Status: v1.2 = UI v3 (parts 1 and 2) merged into master: the approved design in docs/design-v3/ on every screen, plus Ctrl K search and the Suppliers screen (presentation only; engine numbers unchanged; docs/UI_V3_REPORT.md). v1.2.1 = v1.2 + the final audit's doc fixes (docs/AUDIT_REPORT.md, D-078 to D-081; code findings wait for approval). v1.0 is the original submission.** Take-home for Destila: a **Plan Readiness Score**. How much of a month's final production plan a kitchen-appliance factory will build on time, and what to chase first to raise it. "Today" in the data is **2026-12-15**.
 
 ## Key rules
 
@@ -25,7 +25,7 @@ npm run db:setup                                        # migrate + load and cle
 npm run db:check                                        # row counts, built per month, issues
 npm run score -- --asOf 2026-12-15 --month 2026-12      # score, range, greedy 10-step action plan (--single: single gains)
 npm run score -- --asOf 2026-11-01 --month 2026-11      # same, plus predicted vs what November really built
-npm run backtest                                        # every table in docs/03_BACKTEST.md, from scratch (~16 s)
+npm run backtest                                        # every table in docs/03_BACKTEST.md, from scratch (~20 s)
 npm run score -- --source csv ...                       # same, straight from data/ (no database)
 npm test                                                # Vitest (golden real-data tests skip without data/)
 npm run dev                                             # the screens at http://localhost:3000 (pre-warms December at start)
@@ -123,7 +123,7 @@ e2e/                        Playwright: smoke, totals, drill, inbox, review-fixe
                             why-low, no stripes), a11y (axe, 24 views, both themes), screenshots (docs/screenshots/v3/{dark,presentation},
                             + 1280 x 800 Overview; the dark set also refreshes the README's docs/screenshots/01-09)
 docker/entrypoint.sh        container start-up: data check -> migrate -> seed -> serve -> "Ready"
-docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
+docs/                       01_PARAMETERS, 02_DATA_NOTES, 03_BACKTEST, DECISIONS, CHANGELOG, AUDIT_REPORT, PHASE_n_REPORT (1-6), VIDEO_SCRIPT,
                             UI_DIRECTION (+ _V2), UI_V2_REPORT, UI_V3_REPORT, ACCESSIBILITY, design-v3/ (approved mocks + DESIGN.md),
                             screenshots/ (+ v2/before, v2/after/{dark,presentation}, v3/{dark,presentation})
 data/                       take-home CSVs. NOT in git
